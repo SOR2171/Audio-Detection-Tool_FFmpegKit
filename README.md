@@ -22,7 +22,7 @@
 |:-------:|:-------------------------------:|
 | Windows |               X64               |
 |  Linux  |               X64               |
-|  MacOS  |            Arm64 X64            |
+|  MacOS  |              Arm64              |
 | Android | X64<br>Armeabi-v7a<br>Arm64-v8a |
 
 ## 功能
@@ -98,8 +98,5 @@
 
 了解更多关于 [Kotlin Multiplatform](https://www.jetbrains.com/help/kotlin-multiplatform-dev/get-started.html)，
 [Compose Multiplatform](https://github.com/JetBrains/compose-multiplatform/#compose-multiplatform)，
-[Kotlin/Wasm](https://kotl.in/wasm/)…
 
-我们欢迎您在公共 Slack 频道 [#compose-web](https://slack-chats.kotlinlang.org/c/compose-web) 中提供关于
-Compose/Web 和 Kotlin/Wasm 的反馈。
 如果您遇到任何问题，请在 [YouTrack](https://youtrack.jetbrains.com/newIssue?project=CMP) 上报告。
