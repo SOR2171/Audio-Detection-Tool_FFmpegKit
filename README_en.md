@@ -7,6 +7,8 @@
 This application aims to detect audio input from the user
 and provide analysis on pitch and other details.
 
+Internal provides a jna wrapper based on [ffmpeg-kit-builders](https://github.com/akashskypatel/ffmpeg-kit-builders).
+
 |   OS    |          Architecture           |
 |:-------:|:-------------------------------:|
 | Windows |               X64               |

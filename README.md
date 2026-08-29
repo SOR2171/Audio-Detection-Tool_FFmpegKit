@@ -18,6 +18,8 @@
 
 这个应用程序旨在检测用户的音频输入，并提供关于音高和其他细节的分析。
 
+内部提供了，基于 [ffmpeg-kit-builders](https://github.com/akashskypatel/ffmpeg-kit-builders) 的 jna 封装方案。
+
 |   系统    |               平台                |
 |:-------:|:-------------------------------:|
 | Windows |               X64               |
