@@ -4,6 +4,7 @@ import com.github.sor2171.audiodetectiontool.NativeLibraryLoader
 import com.sun.jna.Callback
 import com.sun.jna.Library
 import com.sun.jna.Native
+import org.slf4j.LoggerFactory
 
 internal fun interface FFmpegLogCallback : Callback {
     fun invoke(sessionId: Long, level: Int, logText: String?)
@@ -20,12 +21,7 @@ internal interface FFmpegKitCLib : Library {
 
 @Suppress("EXPECT_ACTUAL_CLASSIFIERS_ARE_IN_BETA_WARNING")
 actual object FFmpegRunner {
-
-    private val logCallback = FFmpegLogCallback { sessionId, level, logText ->
-        if (!logText.isNullOrEmpty()) {
-            print("[FFmpeg Log][$sessionId]: $logText")
-        }
-    }
+    val log = LoggerFactory.getLogger(this.javaClass)!!
 
     private val cLib: FFmpegKitCLib by lazy {
         val libAbsolutePath = NativeLibraryLoader.loadFFmpeg()
@@ -33,9 +29,18 @@ actual object FFmpegRunner {
 
         try {
             instance.ffmpeg_kit_config_set_log_level(32)
-            instance.ffmpeg_kit_set_log_callback(logCallback)
+            instance.ffmpeg_kit_set_log_callback { sessionId, level, logText ->
+                if (!logText.isNullOrEmpty()) {val message = "[FFmpeg Log][$sessionId]: $logText"
+                    when {
+                        level <= 16 -> log.error(message)  // ERROR 及以下 (FATAL, PANIC)
+                        level <= 24 -> log.warn(message)   // WARNING
+                        level <= 32 -> log.info(message)   // INFO
+                        else -> log.debug(message)         // VERBOSE, DEBUG, TRACE
+                    }
+                }
+            }
         } catch (e: Throwable) {
-            println("注册 FFmpeg 日志回调失败: ${e.message}")
+            log.error("subscribe FFmpeg log failed: ${e.message}")
         }
 
         instance
@@ -47,9 +52,9 @@ actual object FFmpegRunner {
 
             val logs = cLib.ffmpeg_kit_session_get_logs_as_string(sessionId)
             if (!logs.isNullOrEmpty()) {
-                println("FFmpegKit log:")
-                println(logs)
-                println("FFmpegKit log ends")
+                log.info("FFmpegKit log:")
+                log.info(logs)
+                log.info("FFmpegKit log ends")
             }
 
             // 获取 Session 状态 (2 代表 SessionState.COMPLETED)
@@ -60,7 +65,7 @@ actual object FFmpegRunner {
             // 如果状态为 COMPLETED (2) 则返回 0，否则返回 -1
             if (state == 2) 0 else -1
         } catch (e: Throwable) {
-            println("FFmpegRunner 执行异常: ${e.message}")
+            log.error("FFmpegRunner error: ${e.message}")
             e.printStackTrace()
             -1
         }

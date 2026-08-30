@@ -20,12 +20,7 @@ internal interface FFmpegKitCLib : Library {
 
 @Suppress("EXPECT_ACTUAL_CLASSIFIERS_ARE_IN_BETA_WARNING")
 actual object FFmpegRunner {
-
-    private val logCallback = FFmpegLogCallback { sessionId, level, logText ->
-        if (!logText.isNullOrEmpty()) {
-            print("[FFmpeg Log][$sessionId]: $logText")
-        }
-    }
+    val logTag = "FFmpegRunner"
 
     private val cLib: FFmpegKitCLib by lazy {
         // Android 系统会自动从 apk/lib/<abi>/ 中查找 libffmpegkit.so
@@ -33,9 +28,13 @@ actual object FFmpegRunner {
 
         try {
             instance.ffmpeg_kit_config_set_log_level(32)
-            instance.ffmpeg_kit_set_log_callback(logCallback)
+            instance.ffmpeg_kit_set_log_callback { sessionId, _, logText ->
+                if (!logText.isNullOrEmpty()) {
+                    Log.i(logTag, "[FFmpeg Log][$sessionId]: $logText")
+                }
+            }
         } catch (e: Throwable) {
-            println("注册 FFmpeg 日志回调失败: ${e.message}")
+            Log.e(logTag, "subscribe FFmpeg log failed: ${e.message}", e)
         }
 
         instance
@@ -54,9 +53,9 @@ actual object FFmpegRunner {
             }
 
             if (!logs.isNullOrEmpty()) {
-                Log.i("FFmpegRunner", "FFmpegKit log:\n$logs")
+                Log.i(logTag, "FFmpegKit log:\n$logs")
             } else {
-                Log.w("FFmpegRunner", "FFmpegKit 未捕获到任何日志！")
+                Log.w(logTag, "FFmpegKit 未捕获到任何日志！")
             }
 
             val state = cLib.ffmpeg_kit_session_get_state(sessionId)
@@ -64,7 +63,7 @@ actual object FFmpegRunner {
 
             if (state == 2) 0 else -1
         } catch (e: Throwable) {
-            Log.e("FFmpegRunner", "FFmpegRunner Android 执行异常", e)
+            Log.e(logTag, "FFmpegRunner Android error:", e)
             -1
         }
     }

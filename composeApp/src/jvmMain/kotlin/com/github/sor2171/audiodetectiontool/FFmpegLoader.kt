@@ -1,11 +1,12 @@
 package com.github.sor2171.audiodetectiontool
 
 import java.io.File
-import java.io.InputStream
 
 object NativeLibraryLoader {
 
     private var loadedFile: File? = null
+
+    @Suppress("UnsafeDynamicallyLoadedCode")
     @Synchronized
     fun loadFFmpeg(): String {
         // 如果已经加载过了，直接返回已提取的绝对路径
@@ -40,13 +41,16 @@ object NativeLibraryLoader {
         val arch = System.getProperty("os.arch").lowercase()
 
         return when {
-            os.contains("win") -> {
+            os.contains("win") && arch.contains("64") -> {
                 "/natives/windows-x86_64/libffmpegkit.dll" to ".dll"
             }
-            os.contains("mac") -> {
+
+            os.contains("mac") && arch.contains("64") -> {
                 "/natives/macos-universal/ffmpegkit.dylib" to ".dylib"
             }
-            os.contains("nux") || os.contains("nix") -> {
+
+            (os.contains("nux") || arch.contains("nix"))
+                    && arch.contains("64") -> {
                 "/natives/linux-x86_64/libffmpegkit.so" to ".so"
             }
 
