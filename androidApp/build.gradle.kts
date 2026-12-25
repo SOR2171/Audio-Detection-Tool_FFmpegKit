@@ -26,9 +26,6 @@ kotlin {
 dependencies {
     implementation(projects.shared)
 
-    // https://github.com/akashskypatel/ffmpeg-kit-builders
-    implementation(files("libs/bundle-base-shared-lgpl-release.aar"))
-
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(libs.compose.runtime)

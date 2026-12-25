@@ -39,6 +39,8 @@ kotlin {
             implementation(libs.androidx.lifecycle.runtimeCompose)
             implementation(libs.material.icons.extended)
 
+            // https://github.com/SOR2171/FFmpeg-Kit_KMP (substituted by includeBuild)
+            implementation(libs.ffmpeg.kit.kmp)
             // https://github.com/vinceglb/FileKit
             implementation(libs.filekit.compose)
             // https://github.com/dosier/kodio
