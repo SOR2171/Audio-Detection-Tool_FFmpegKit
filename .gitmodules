@@ -1,3 +1,6 @@
 [submodule "third_party/FFmpeg-Kit_KMP"]
 	path = third_party/FFmpeg-Kit_KMP
 	url = https://github.com/SOR2171/FFmpeg-Kit_KMP.git
+[submodule "third_party/KaudioAnalyser"]
+	path = third_party/KaudioAnalyser
+	url = https://github.com/SOR2171/KaudioAnalyser.git

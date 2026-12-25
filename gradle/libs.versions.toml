@@ -14,6 +14,7 @@ composeMultiplatform = "1.10.3"
 ffmpegKitKmp = "0.11.6"
 filekitCompose = "0.8.8"
 jna = "5.19.1"
+kaudioanalyser = "1.4.2"
 kodio-core = "0.1.5"
 kotlin = "2.3.21"
 kotlinx-coroutines = "1.11.0"
@@ -26,6 +27,7 @@ slf4j = "2.0.18"
 ffmpeg-kit-kmp = { module = "io.github.sor2171:ffmpeg-kit-kmp", version.ref = "ffmpegKitKmp" }
 filekit-compose = { module = "io.github.vinceglb:filekit-compose", version.ref = "filekitCompose" }
 jna = { module = "net.java.dev.jna:jna", version.ref = "jna" }
+kaudioanalyser = { module = "io.github.sor2171:kaudioanalyser", version.ref = "kaudioanalyser" }
 kodio-core = { module = "space.kodio:core", version.ref = "kodio-core" }
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
 androidx-junit = { group = "androidx.test.ext", name = "junit", version = "1.3.0" }
