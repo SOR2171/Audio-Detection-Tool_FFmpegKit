@@ -16,67 +16,101 @@
 
 ## 概述
 
-这个应用程序旨在检测用户的音频输入，并提供关于音高和其他细节的分析。
+**Audio Detection Tool (ADT)** 是一款基于 Kotlin Multiplatform 与 Compose Multiplatform 构建的跨平台音频检测与分析工具，支持实时采集音频输入并进行音高检测与频谱分析。
 
-内部提供了，基于 [ffmpeg-kit-builders](https://github.com/akashskypatel/ffmpeg-kit-builders) 的 jna 封装方案。
+- 音频分析算法基于自研子模块 [KaudioAnalyser](https://github.com/SOR2171/KaudioAnalyser)。
+- 底层音频编解码与滤镜基于自研子模块 [FFmpeg-Kit_KMP](https://github.com/SOR2171/FFmpeg-Kit_KMP) 与定制的**纯音频 LGPL-3.0 FFmpeg**（详细构建与裁剪说明见独立文档 👉 **[FFmpeg 集成与编译指南](./docs/FFMPEG.md)**）。
 
-|  系统   |              平台               |
-|:-------:|:-------------------------------:|
-| Windows |               X64               |
-|  Linux  |               X64               |
-|  MacOS  |              Arm64              |
-| Android | X64<br>Armeabi-v7a<br>Arm64-v8a |
+### 支持平台
+
+|  系统   |                架构                 |
+|:-------:|:-----------------------------------:|
+| Windows |               x86_64                |
+|  Linux  |               x86_64                |
+|  macOS  |                arm64                |
+| Android |  arm64-v8a / armeabi-v7a / x86_64   |
 
 ## 功能
 
-- 音高检测
-- 频谱图
+- 实时音高检测（FFT / YIN）
+- 实时频谱图分析
+- 跨平台纯音频 FFmpeg / FFprobe 管线支持
 
-### 未来功能
+### 计划功能
 
-- 录音
-- 分析音频文件
+- 音频录制与导出
+- 本地音频文件导入与离线分析
 
-## 如何运行
+## 项目结构
 
-这是针对 Android、iOS、Web、Desktop (JVM) 的 Kotlin 多平台项目。
+```text
+AudioDetectionTool/
+├── androidApp/                   # Android 应用入口、打包配置与真机测试
+├── desktopApp/                   # Desktop (JVM) 应用入口、Compose Hot Reload 与安装包配置
+├── shared/                       # 跨平台共享业务与 UI（androidMain / jvmMain / commonMain）
+│   └── src/commonMain/.../core/  # 音高检测、频谱分析与 FFmpegRunner 统一入口
+├── third_party/
+│   ├── FFmpeg-Kit_KMP/           # FFmpegKit KMP 封装（includeBuild 替换）
+│   └── KaudioAnalyser/           # 音频声学特征分析库（includeBuild 替换）
+├── docs/
+│   ├── FFMPEG.md                 # FFmpeg 纯音频裁剪、Docker 编译与测试文档（中文）
+│   └── FFMPEG_en.md              # FFmpeg Guide (English)
+├── settings.gradle.kts           # 子模块 includeBuild 与音频专用 FFmpeg 编译参数
+└── build.gradle.kts              # 外层 ffmpeg 任务组与编译前原生库自动检查
+```
 
-* [/shared](./shared/src) 用于跨您的 Compose Multiplatform 应用程序共享的代码。
-  它包含几个子文件夹：
-    - [commonMain](./shared/src/commonMain/kotlin) 用于所有目标通用的代码。
-    - 其他文件夹用于仅为文件夹名称中指示的平台编译的 Kotlin 代码。
-* [/androidApp](./androidApp/src) 为 Android 应用入口与打包模块。
-* [/desktopApp](./desktopApp/src) 为 Desktop (JVM) 应用入口与打包模块。
+## 快速开始
 
-### 构建和运行 Android 应用程序
+### 1. 克隆仓库（含子模块）
 
-要构建和运行 Android 应用的开发版本，请使用 IDE 工具栏中的运行配置小部件，或直接从终端构建：
+```bash
+git clone --recurse-submodules https://github.com/SOR2171/Audio-Detection-Tool_FFmpegKit.git
+cd Audio-Detection-Tool_FFmpegKit
+```
 
-- 在 macOS/Linux 上
-  ```shell
-  ./gradlew :androidApp:assembleDebug
-  ```
-- 在 Windows 上
-  ```shell
-  .\gradlew.bat :androidApp:assembleDebug
-  ```
+若已克隆但未初始化子模块：
 
-### 构建和运行 Desktop (JVM) 应用程序
+```bash
+git submodule update --init --recursive
+```
 
-要构建和运行桌面应用的开发版本，请使用 IDE 工具栏中的运行配置小部件，或直接从终端运行：
+### 2. 准备 FFmpeg 原生库
 
-- 在 macOS/Linux 上
-  ```shell
+ADT 已配置外层 Gradle **编译前自动检查**：直接运行构建或测试时，如果本机尚未编译纯音频 FFmpeg 原生库，会自动启动 Docker 编译；已编译且配置未变化时自动跳过。
+
+> 首次源码编译需要运行 Docker 并配置 `GH_TOKEN` / `GITHUB_TOKEN`（用于拉取上游预编译依赖）。完整说明、可用参数与快速测试方式请参阅 👉 **[FFmpeg 集成与编译指南](./docs/FFMPEG.md)**。
+
+### 3. 构建与运行
+
+- **运行 Desktop (JVM)**：
+  ```bash
+  # macOS / Linux
   ./gradlew :desktopApp:run
-  ```
-- 在 Windows 上
-  ```shell
+  # Windows
   .\gradlew.bat :desktopApp:run
   ```
+- **运行 Desktop（Compose Hot Reload）**：
+  ```bash
+  # macOS / Linux
+  ./gradlew :desktopApp:hotRun
+  # Windows
+  .\gradlew.bat :desktopApp:hotRun
+  ```
+- **构建 Android Debug APK**：
+  ```bash
+  # macOS / Linux
+  ./gradlew :androidApp:assembleDebug
+  # Windows
+  .\gradlew.bat :androidApp:assembleDebug
+  ```
+- **运行纯音频单元测试（JVM）**：
+  ```bash
+  # macOS / Linux
+  ./gradlew :shared:jvmTest
+  # Windows
+  .\gradlew.bat :shared:jvmTest
+  ```
 
----
+## 开源协议
 
-了解更多关于 [Kotlin Multiplatform](https://www.jetbrains.com/help/kotlin-multiplatform-dev/get-started.html)，
-[Compose Multiplatform](https://github.com/JetBrains/compose-multiplatform/#compose-multiplatform)，
-
-如果您遇到任何问题，请在 [YouTrack](https://youtrack.jetbrains.com/newIssue?project=CMP) 上报告。
+本项目采用 **[GNU Lesser General Public License v3.0 (LGPL-3.0)](./LICENSE)** 协议开源，与内置的纯音频 LGPL-3.0 FFmpeg / FFmpegKit 动态库保持一致。

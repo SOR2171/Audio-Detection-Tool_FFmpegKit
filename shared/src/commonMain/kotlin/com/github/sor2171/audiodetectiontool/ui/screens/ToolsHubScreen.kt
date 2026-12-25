@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -41,15 +42,21 @@ import audiodetectiontool.shared.generated.resources.Res
 import audiodetectiontool.shared.generated.resources.all_features_subtitle
 import audiodetectiontool.shared.generated.resources.all_features_title
 import audiodetectiontool.shared.generated.resources.engine_config
+import audiodetectiontool.shared.generated.resources.file_card_empty
+import audiodetectiontool.shared.generated.resources.file_card_title
 import audiodetectiontool.shared.generated.resources.status_listening
 import audiodetectiontool.shared.generated.resources.status_paused
 import audiodetectiontool.shared.generated.resources.status_standby
+import com.github.sor2171.audiodetectiontool.core.entity.LoadedAudioFile
 import com.github.sor2171.audiodetectiontool.core.entity.NoteNameStyle
 import com.github.sor2171.audiodetectiontool.core.entity.Screens
+import com.github.sor2171.audiodetectiontool.core.entity.TempFileDeletionPolicy
+import com.github.sor2171.audiodetectiontool.core.service.AudioFileAnalyzer
 import com.github.sor2171.audiodetectiontool.core.utils.Const
 import com.github.sor2171.audiodetectiontool.getPlatform
 import com.github.sor2171.audiodetectiontool.ui.component.SettingsDialog
 import com.github.sor2171.audiodetectiontool.ui.component.ToolScreenLayout
+import com.github.sor2171.audiodetectiontool.ui.component.tempPolicyLabel
 import com.github.sor2171.audiodetectiontool.ui.theme.AppTheme
 import org.jetbrains.compose.resources.stringResource
 import space.kodio.core.AudioQuality
@@ -67,6 +74,9 @@ fun ToolsHubScreen(
     onQualityChange: (AudioQuality) -> Unit,
     onStyleChange: (NoteNameStyle) -> Unit,
     onFrequencyChange: (Float) -> Unit,
+    loadedAudio: LoadedAudioFile? = null,
+    deletionPolicy: TempFileDeletionPolicy = TempFileDeletionPolicy.AutoAfterParse,
+    onOpenFileControl: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     var showSettingsDialog by remember { mutableStateOf(false) }
@@ -113,6 +123,14 @@ fun ToolsHubScreen(
                     isRecording = isRecording,
                     isPausing = isPausing,
                     onClick = { showSettingsDialog = true }
+                )
+            }
+
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                AudioFileSummaryCard(
+                    loadedAudio = loadedAudio,
+                    deletionPolicy = deletionPolicy,
+                    onClick = onOpenFileControl
                 )
             }
 
@@ -247,6 +265,87 @@ private fun AudioEngineSummaryCard(
                         color = colorScheme.onSurfaceVariant
                     )
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AudioFileSummaryCard(
+    loadedAudio: LoadedAudioFile?,
+    deletionPolicy: TempFileDeletionPolicy,
+    onClick: () -> Unit
+) {
+    val colorScheme = MaterialTheme.colorScheme
+    val subtitleText = if (loadedAudio != null) {
+        "${loadedAudio.fileName} · ${AudioFileAnalyzer.formatTime(loadedAudio.durationSec)}"
+    } else {
+        stringResource(Res.string.file_card_empty)
+    }
+
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        color = colorScheme.surfaceContainerLow,
+        border = BorderStroke(1.dp, colorScheme.outlineVariant.copy(alpha = 0.5f))
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(
+                modifier = Modifier.weight(1f),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = colorScheme.surfaceContainerHigh,
+                    modifier = Modifier.size(40.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Rounded.FolderOpen,
+                            contentDescription = null,
+                            tint = colorScheme.primary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = stringResource(Res.string.file_card_title),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colorScheme.onSurface
+                    )
+                    Text(
+                        text = subtitleText,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+
+            Surface(
+                shape = RoundedCornerShape(999.dp),
+                color = colorScheme.surfaceContainerHigh
+            ) {
+                Text(
+                    text = tempPolicyLabel(deletionPolicy),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                )
             }
         }
     }

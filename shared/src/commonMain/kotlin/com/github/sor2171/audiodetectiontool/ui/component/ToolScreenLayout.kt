@@ -17,6 +17,8 @@ fun ToolScreenLayout(
     subtitle: String? = null,
     onBack: (() -> Unit)? = null,
     onOpenSettings: (() -> Unit)? = null,
+    showFileButton: Boolean = false,
+    onOpenFileControl: (() -> Unit)? = null,
     headerActions: @Composable RowScope.() -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -31,6 +33,8 @@ fun ToolScreenLayout(
             subtitle = subtitle,
             onBack = onBack,
             onOpenSettings = onOpenSettings,
+            showFileButton = showFileButton,
+            onOpenFileControl = onOpenFileControl,
             actions = headerActions
         )
         content()

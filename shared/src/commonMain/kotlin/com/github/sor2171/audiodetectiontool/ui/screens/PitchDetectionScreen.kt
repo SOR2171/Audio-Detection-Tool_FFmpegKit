@@ -21,6 +21,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -130,34 +131,39 @@ fun PitchTrackerScreen(
                 Row(
                     modifier = Modifier
                         .weight(1f)
-                        .fillMaxWidth(),
+                        .fillMaxWidth()
+                        .padding(top = 12.dp),
                     horizontalArrangement = Arrangement.spacedBy(20.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.Top
                 ) {
-                    Column(
+                    Box(
                         modifier = Modifier
                             .weight(1.35f)
                             .fillMaxHeight(),
-                        verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically),
-                        horizontalAlignment = Alignment.CenterHorizontally
+                        contentAlignment = BiasAlignment(0f, -0.35f)
                     ) {
-                        PitchTrackerDisplayCard(
-                            noteName = noteName,
-                            cents = cents,
-                            hz = detectedFrequency,
-                            isRecording = isRecording,
-                            isPausing = isPausing,
-                            modifier = Modifier.widthIn(max = 560.dp)
-                        )
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(20.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            PitchTrackerDisplayCard(
+                                noteName = noteName,
+                                cents = cents,
+                                hz = detectedFrequency,
+                                isRecording = isRecording,
+                                isPausing = isPausing,
+                                modifier = Modifier.widthIn(max = 560.dp)
+                            )
 
-                        RecordButtons(
-                            isRecording = isRecording,
-                            isPausing = isPausing,
-                            onStartRecording = onStartRecording,
-                            onStopRecording = handleStop,
-                            onPauseRecording = onPauseRecording,
-                            modifier = Modifier.widthIn(max = 560.dp)
-                        )
+                            RecordButtons(
+                                isRecording = isRecording,
+                                isPausing = isPausing,
+                                onStartRecording = onStartRecording,
+                                onStopRecording = handleStop,
+                                onPauseRecording = onPauseRecording,
+                                modifier = Modifier.widthIn(max = 560.dp)
+                            )
+                        }
                     }
 
                     Box(
@@ -165,7 +171,7 @@ fun PitchTrackerScreen(
                             .weight(0.85f)
                             .fillMaxHeight()
                             .verticalScroll(rememberScrollState()),
-                        contentAlignment = Alignment.Center
+                        contentAlignment = BiasAlignment(0f, -0.35f)
                     ) {
                         SettingCard(
                             selectedBufferSize = bufferSize,
@@ -192,7 +198,7 @@ fun PitchTrackerScreen(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxWidth(),
-                        contentAlignment = Alignment.Center
+                        contentAlignment = BiasAlignment(0f, -0.35f)
                     ) {
                         PitchTrackerDisplayCard(
                             noteName = noteName,

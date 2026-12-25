@@ -15,6 +15,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -200,6 +201,10 @@ fun SettingCard(
                                     textAlign = TextAlign.Center
                                 )
                             },
+                            elevation = null,
+                            colors = FilterChipDefaults.filterChipColors(
+                                containerColor = MaterialTheme.colorScheme.surface
+                            ),
                             modifier = Modifier.weight(1f)
                         )
                     }
@@ -264,6 +269,10 @@ fun SettingCard(
                                     textAlign = TextAlign.Center
                                 )
                             },
+                            elevation = null,
+                            colors = FilterChipDefaults.filterChipColors(
+                                containerColor = MaterialTheme.colorScheme.surface
+                            ),
                             modifier = Modifier.weight(1f)
                         )
                     }

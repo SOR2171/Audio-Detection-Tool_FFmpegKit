@@ -10,12 +10,12 @@ description: AudioDetectionTool 与 FFmpeg-Kit_KMP 集成、音频专用 FFmpeg 
   - `androidApp/`：Android 应用入口（`MainActivity.kt`、`androidTest/FFmpegTestForAndroid.kt`），仅依赖 `:shared`。
   - `desktopApp/`：JVM 桌面应用入口（`main.kt` 与打包配置），依赖 `:shared`。
   - `shared/`：核心多平台模块（`android` + `jvm`）：
-    - `commonMain/.../core/entity/`：`NoteData`、`NoteNameStyle`、`Screens`、`WindowType`
-    - `commonMain/.../core/service/`：`PitchDetector`、`SpectrumAnalyzer`
+    - `commonMain/.../core/entity/`：每类一文件（`NoteData`、`NoteNameStyle`、`Screens`、`FeatureCategory`、`WindowType`、`LoadedAudioFile`、`TempFileDeletionPolicy`、`ManagedTempFile`）
+    - `commonMain/.../core/service/`：`PitchDetector`、`SpectrumAnalyzer`、`AudioFileDecoder`（FFmpeg 最小体积转码 + Kodio 比特流解析）、`AudioFileAnalyzer`（委托 `KaudioAnalyser` 的 `AudioSegmentAnalyzer` + 时间格式化/解析）、`TempFileManager`
     - `commonMain/.../core/utils/`：`FFmpegRunner`（统一委托给 `FFmpeg-Kit_KMP`）、`Algorithm`、`NoteNameFormatter`、`Const`
-    - `commonMain/.../ui/`：`screens/`（`PitchDetectionScreen`、`SpectrumScreen`）、`component/`、`theme/`
-    - `androidMain/`、`jvmMain/`：仅保留轻量平台适配（`Platform.*`、`Type.*`）
-    - `commonTest/`（`FFmpegTest.kt`）、`jvmTest/`（`AudioFFmpegJvmTest.kt`）：纯音频 FFmpeg 测试
+    - `commonMain/.../ui/`：`screens/`（`PitchDetectionScreen`、`SpectrumScreen`、`FileSpectrogramScreen`、`ToolsHubScreen`）、`component/`（`ToolScreenLayout`、`ScreenHeader`、`AudioTimelineCard`、`FileControlDialog`、`SettingCard`、`RecordButtons` 等）、`theme/`
+    - `androidMain/`、`jvmMain/`：轻量平台适配（`Platform.*`、`Type.*`、`AudioFileDecoder.*`、`TempFileManager.*`）
+    - `commonTest/`（`FFmpegTest.kt`）、`jvmTest/`（`AudioFFmpegJvmTest.kt`、`AudioFilePipelineJvmTest.kt`）：纯音频 FFmpeg 与 Kodio 解码管线测试
 - **第三方子模块（`third_party/`，均在 `settings.gradle.kts` 中通过 `includeBuild` 做依赖替换）**：
   - `third_party/FFmpeg-Kit_KMP` → 替换 `io.github.sor2171:ffmpeg-kit-kmp`（`project(":shared")`），内部嵌套 `third_party/ffmpeg-kit-builders` 子模块。
   - `third_party/KaudioAnalyser` → 替换 `io.github.sor2171:kaudioanalyser`（`project(":")`），提供跨平台音频分析算法。
@@ -36,6 +36,8 @@ description: AudioDetectionTool 与 FFmpeg-Kit_KMP 集成、音频专用 FFmpeg 
 
 ## 3. ADT 代码结构与纯音频 FFmpeg 约束
 - **统一入口**：ADT 通过 `shared/src/commonMain/.../core/utils/FFmpegRunner.kt` 直接委托给 `io.github.sor2171.ffmpegkitkmp.FFmpegRunner`（同时支持 `execute`、`executeWithOutput`、`ffprobe`）。不要重新引入重复的平台 JNA 封装、`FFmpegLoader` 或 `androidApp/libs/*.aar`。
+- **纯音频算法归属 `third_party/KaudioAnalyser`**：不依赖 UI / FFmpeg / Kodio 的纯 DSP 与音频分析算法（如波形包络 `buildWaveformPeaks`、线性重采样 `downsampleLinear`、88 键频谱矩阵 `computePianoSpectrogram`、时间区间分析 `analyzeSegment` 与 `SegmentAnalysisResult`）必须写在 `third_party/KaudioAnalyser` 子模块中，`:shared` 仅保留应用层适配（FFmpeg + Kodio 解码、临时文件管理、UI 交互与时间格式化）。
+- **单文件单类规范**：`core/entity/` 等包下每个公开类/枚举应放在独立 `.kt` 文件中，不要将多个公开类定义堆在同一个文件里。
 - **纯音频测试规范**：
   - 禁止在测试中使用视频滤镜（如 `testsrc`）或依赖 `--enable-indev=lavfi` 的 `-f lavfi`（音频裁剪开启了 `--disable-devices`）。
   - 校验编解码器/滤镜可用性时，使用 `-h decoder=<name>` / `-h encoder=<name>` / `-h filter=<name>`，不要全量输出 `-decoders`（输出过长易被 FFmpegKit 日志缓冲区截断）。
