@@ -24,8 +24,7 @@ kotlin {
 
     sourceSets {
         androidMain.dependencies {
-            implementation("net.java.dev.jna:jna:5.19.1@aar")
-            implementation(libs.compose.uiToolingPreview)
+            implementation("${libs.jna.get()}@aar")
             implementation(libs.androidx.activity.compose)
         }
         commonMain.dependencies {
@@ -65,4 +64,8 @@ kotlin {
 
 compose.resources {
     publicResClass = true
+}
+
+dependencies {
+    androidRuntimeClasspath(libs.compose.uiTooling)
 }
