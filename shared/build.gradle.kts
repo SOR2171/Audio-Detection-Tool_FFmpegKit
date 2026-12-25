@@ -41,6 +41,8 @@ kotlin {
 
             // https://github.com/SOR2171/FFmpeg-Kit_KMP (substituted by includeBuild)
             implementation(libs.ffmpeg.kit.kmp)
+            // https://github.com/SOR2171/KaudioAnalyser (substituted by includeBuild)
+            implementation(libs.kaudioanalyser)
             // https://github.com/vinceglb/FileKit
             implementation(libs.filekit.compose)
             // https://github.com/dosier/kodio

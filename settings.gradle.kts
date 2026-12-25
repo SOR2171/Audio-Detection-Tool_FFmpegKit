@@ -108,3 +108,9 @@ includeBuild("third_party/FFmpeg-Kit_KMP") {
         substitute(module("io.github.sor2171:ffmpeg-kit-kmp")).using(project(":shared"))
     }
 }
+
+includeBuild("third_party/KaudioAnalyser") {
+    dependencySubstitution {
+        substitute(module("io.github.sor2171:kaudioanalyser")).using(project(":"))
+    }
+}
