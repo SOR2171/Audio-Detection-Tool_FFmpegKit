@@ -1,10 +1,6 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import java.util.Properties
 
-val appVersion = "1.1.2"
-val appName = "AudioDetectionTool"
-val packageName = "com.github.sor2171.audiodetectiontool"
-
 val localProperties = Properties().apply {
     val file = rootProject.file("local.properties")
     if (file.exists()) {
@@ -38,15 +34,15 @@ dependencies {
 }
 
 android {
-    namespace = packageName
+    namespace = AppConfig.packageName
     compileSdk = libs.versions.android.compileSdk.get().toInt()
 
     defaultConfig {
-        applicationId = packageName
+        applicationId = AppConfig.packageName
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = appVersion.split(".").joinToString("").toInt()
-        versionName = appVersion
+        versionCode = AppConfig.versionCode
+        versionName = AppConfig.appVersion
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     packaging {
@@ -108,7 +104,7 @@ androidComponents {
                 .find { it.filterType.name == "ABI" }
                 ?.identifier
                 ?: "universal"
-            output.outputFileName.set("$appName-$appVersion-$abi.apk")
+            output.outputFileName.set("${AppConfig.appName}-${AppConfig.appVersion}-$abi.apk")
         }
     }
 }

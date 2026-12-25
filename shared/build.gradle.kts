@@ -9,7 +9,7 @@ plugins {
 
 kotlin {
     android {
-        namespace = "com.github.sor2171.audiodetectiontool.shared"
+        namespace = "${AppConfig.packageName}.shared"
         compileSdk = libs.versions.android.compileSdk.get().toInt()
         minSdk = libs.versions.android.minSdk.get().toInt()
         compilerOptions {
@@ -56,7 +56,6 @@ kotlin {
         }
         jvmMain.dependencies {
             implementation(libs.jna)
-            implementation(compose.desktop.currentOs)
             implementation(libs.kotlinx.coroutinesSwing)
         }
     }
