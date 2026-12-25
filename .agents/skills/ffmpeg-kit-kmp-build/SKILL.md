@@ -25,34 +25,34 @@ description: >-
 
 ## 2. 常用 Gradle 任务（ADT 根目录）
 
-| 命令 | 作用 |
-| :--- | :--- |
-| `./gradlew printFfmpegBuildConfig` | 查看当前生效模式、配置来源、全部 configure flags、configHash 及产物状态 |
-| `./gradlew dryRunFfmpegNativeBuild` | 演练 Release 下载链接或 Docker 编译参数（不实际下载/编译） |
-| `./gradlew ensureHostFfmpegNativeLib` | 检查本机 JVM 原生库；已就绪且 hash 匹配则跳过，否则自动构建 |
-| `./gradlew ensureAndroidFfmpegNativeLib` | 检查 Android AAR；已就绪且 hash 匹配则跳过，否则自动构建 |
-| `./gradlew buildFfmpegNativeLibs` | 强制执行当前模式（Release 下载或 Docker 编译） |
-| `./gradlew downloadReleaseFfmpegNativeLibs` | 显式从 GitHub Release 拉取预编译产物（跳过 Docker） |
-| `./gradlew cleanFfmpegNativeLibs` | 清理已就位的原生库、AAR 与 manifest |
+| 命令                                        | 作用                                                                    |
+|:--------------------------------------------|:------------------------------------------------------------------------|
+| `./gradlew printFfmpegBuildConfig`          | 查看当前生效模式、配置来源、全部 configure flags、configHash 及产物状态 |
+| `./gradlew dryRunFfmpegNativeBuild`         | 演练 Release 下载链接或 Docker 编译参数（不实际下载/编译）              |
+| `./gradlew ensureHostFfmpegNativeLib`       | 检查本机 JVM 原生库；已就绪且 hash 匹配则跳过，否则自动构建             |
+| `./gradlew ensureAndroidFfmpegNativeLib`    | 检查 Android AAR；已就绪且 hash 匹配则跳过，否则自动构建                |
+| `./gradlew buildFfmpegNativeLibs`           | 强制执行当前模式（Release 下载或 Docker 编译）                          |
+| `./gradlew downloadReleaseFfmpegNativeLibs` | 显式从 GitHub Release 拉取预编译产物（跳过 Docker）                     |
+| `./gradlew cleanFfmpegNativeLibs`           | 清理已就位的原生库、AAR 与 manifest                                     |
 
 ## 3. 支持的精细编译参数
 
-| 参数（`ffmpeg.*` / `-Pffmpeg*`） | 说明 |
-| :--- | :--- |
-| `profile` | `default` / `audio-only` / `audio-minimal` |
-| `bundle` | `base`, `audio`, `audio_ai`, `video`, `video_hw`, `video_ai_cpu`, `video_ai_gpu`, `video_hw_ai_cpu`, `video_hw_ai_gpu`, `full` |
-| `license`, `nonfree` | `lgpl` / `gpl`；`nonfree=true` 启用 `libfdk-aac` 等非自由库 |
-| `small`, `debugBuild` | `--small` 体积优化 / `--debug-build` 调试符号 |
-| `buildFromSource` | `auto`（默认）/ `true` / `false` |
-| `releaseRepo`, `releaseVersion` | GitHub Release 源与标签版本（默认 `akashskypatel/ffmpeg-kit-builders` @ `v0.11.3`） |
-| `disableEverything`, `disableAutodetect`, `disableNetwork`, `disableHwaccels`, `disableDevices`, `disablePrograms` | FFmpeg 裁剪总开关 |
-| `enableLibs`, `disableLibs` | 外部库白/黑名单（`disableLibs` 中的系统自动探测库会自动透传 `--disable-<lib>`） |
-| `protocols`, `decoders`, `encoders`, `demuxers`, `muxers`, `parsers`, `bsfs`, `filters` | 正向白名单（对应 `disable*` 为反向黑名单） |
-| `extraConfigureFlags` | 透传给 `./configure` 的额外参数（支持带空格的引号参数） |
-| `cflags`, `cxxflags`, `ldflags` | 编译器与链接器参数 |
-| `version`, `repo`, `sourceDir` | 自定义 FFmpeg Git ref/仓库/本地源码目录 |
-| `androidAbis`, `linuxArch`, `windowsArch`, `macosArch` | 目标架构（`androidAbis` 支持 `arm64-v8a`/`armeabi-v7a`/`x86_64` 别名） |
-| `<platform>.enableLibs` / `disableLibs` / `extraConfigureFlags` | 按 `android`/`windows`/`linux`/`macos` 单独覆写 |
+| 参数（`ffmpeg.*` / `-Pffmpeg*`）                                                                                   | 说明                                                                                                                           |
+|:-------------------------------------------------------------------------------------------------------------------|:-------------------------------------------------------------------------------------------------------------------------------|
+| `profile`                                                                                                          | `default` / `audio-only` / `audio-minimal`                                                                                     |
+| `bundle`                                                                                                           | `base`, `audio`, `audio_ai`, `video`, `video_hw`, `video_ai_cpu`, `video_ai_gpu`, `video_hw_ai_cpu`, `video_hw_ai_gpu`, `full` |
+| `license`, `nonfree`                                                                                               | `lgpl` / `gpl`；`nonfree=true` 启用 `libfdk-aac` 等非自由库                                                                    |
+| `small`, `debugBuild`                                                                                              | `--small` 体积优化 / `--debug-build` 调试符号                                                                                  |
+| `buildFromSource`                                                                                                  | `auto`（默认）/ `true` / `false`                                                                                               |
+| `releaseRepo`, `releaseVersion`                                                                                    | GitHub Release 源与标签版本（默认 `akashskypatel/ffmpeg-kit-builders` @ `v0.11.3`）                                            |
+| `disableEverything`, `disableAutodetect`, `disableNetwork`, `disableHwaccels`, `disableDevices`, `disablePrograms` | FFmpeg 裁剪总开关                                                                                                              |
+| `enableLibs`, `disableLibs`                                                                                        | 外部库白/黑名单（`disableLibs` 中的系统自动探测库会自动透传 `--disable-<lib>`）                                                |
+| `protocols`, `decoders`, `encoders`, `demuxers`, `muxers`, `parsers`, `bsfs`, `filters`                            | 正向白名单（对应 `disable*` 为反向黑名单）                                                                                     |
+| `extraConfigureFlags`                                                                                              | 透传给 `./configure` 的额外参数（支持带空格的引号参数）                                                                        |
+| `cflags`, `cxxflags`, `ldflags`                                                                                    | 编译器与链接器参数                                                                                                             |
+| `version`, `repo`, `sourceDir`                                                                                     | 自定义 FFmpeg Git ref/仓库/本地源码目录                                                                                        |
+| `androidAbis`, `linuxArch`, `windowsArch`, `macosArch`                                                             | 目标架构（`androidAbis` 支持 `arm64-v8a`/`armeabi-v7a`/`x86_64` 别名）                                                         |
+| `<platform>.enableLibs` / `disableLibs` / `extraConfigureFlags`                                                    | 按 `android`/`windows`/`linux`/`macos` 单独覆写                                                                                |
 
 ## 4. 关键验证与排错
 - 修改配置后先跑 `./gradlew printFfmpegBuildConfig` 确认 `executionMode`、`configSource` 与 `configureFlags`。

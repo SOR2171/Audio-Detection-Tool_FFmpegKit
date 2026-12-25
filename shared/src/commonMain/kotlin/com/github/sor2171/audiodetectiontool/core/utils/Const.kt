@@ -3,6 +3,8 @@ package com.github.sor2171.audiodetectiontool.core.utils
 import com.github.sor2171.audiodetectiontool.core.entity.NoteNameStyle
 
 object Const {
+    const val ANALYSIS_SAMPLE_RATE = 22050
+    const val WAVEFORM_PEAK_COUNT = 1200
     val symbolOfNoteStyle = mapOf(
         NoteNameStyle.Scientific to "A4",
         NoteNameStyle.Helmholtz to "a'",

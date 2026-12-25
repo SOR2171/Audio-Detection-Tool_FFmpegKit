@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
@@ -23,6 +24,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import audiodetectiontool.shared.generated.resources.Res
 import audiodetectiontool.shared.generated.resources.back
+import audiodetectiontool.shared.generated.resources.file_control_title
 import audiodetectiontool.shared.generated.resources.settings
 import org.jetbrains.compose.resources.stringResource
 
@@ -33,6 +35,8 @@ fun ScreenHeader(
     subtitle: String? = null,
     onBack: (() -> Unit)? = null,
     onOpenSettings: (() -> Unit)? = null,
+    showFileButton: Boolean = false,
+    onOpenFileControl: (() -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     Row(
@@ -82,6 +86,18 @@ fun ScreenHeader(
             verticalAlignment = Alignment.CenterVertically
         ) {
             actions()
+            if (showFileButton && onOpenFileControl != null) {
+                FilledTonalIconButton(
+                    onClick = onOpenFileControl,
+                    modifier = Modifier.size(44.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.FolderOpen,
+                        contentDescription = stringResource(Res.string.file_control_title),
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
             if (onOpenSettings != null) {
                 FilledTonalIconButton(
                     onClick = onOpenSettings,

@@ -1,79 +1,116 @@
 # Audio Detection Tool
 
+<img src="./desktopApp/icons/icon.png" alt="logo" align="right" width="135">
+
+**Audio Detection Tool (ADT)**
+
+![](https://img.shields.io/badge/Linux-FCC624?style=&logo=linux&logoColor=black)
+![](https://img.shields.io/badge/Windows-10/11-2376bc?style=flat&logo=windows&logoColor=ffffff)
+![](https://img.shields.io/badge/MacOS-333?style=flat&logo=apple&logoColor=ffffff)
+![](https://img.shields.io/badge/Android-3DDC84?style=flat&logo=android&logoColor=white)
+
+![](https://img.shields.io/github/license/sor2171/Audio-Detection-Tool_FFmpegKit.svg)
+![](https://img.shields.io/badge/Kotlin_Multiplatform-7F52FF?style=flat&logo=kotlin&logoColor=white)
+
 ([简体中文](README.md) / English)
 
 ## Overview
 
-This application aims to detect audio input from the user
-and provide analysis on pitch and other details.
+**Audio Detection Tool (ADT)** is a cross-platform audio detection and analysis application built with Kotlin Multiplatform and Compose Multiplatform, providing real-time pitch detection and spectrum visualization.
 
-Internal provides a jna wrapper based on [ffmpeg-kit-builders](https://github.com/akashskypatel/ffmpeg-kit-builders).
+- Acoustic analysis algorithms are powered by [KaudioAnalyser](https://github.com/SOR2171/KaudioAnalyser).
+- Audio decoding, encoding, filtering, and probing are powered by [FFmpeg-Kit_KMP](https://github.com/SOR2171/FFmpeg-Kit_KMP) with a custom **audio-only LGPL-3.0 FFmpeg** build (see the dedicated guide 👉 **[FFmpeg Integration & Build Guide](./docs/FFMPEG_en.md)**).
 
-|   OS    |          Architecture           |
-|:-------:|:-------------------------------:|
-| Windows |               X64               |
-|  Linux  |               X64               |
-|  MacOS  |              Arm64              |
-| Android | X64<br>Armeabi-v7a<br>Arm64-v8a |
+### Supported Platforms
+
+|   OS    |           Architecture           |
+|:-------:|:--------------------------------:|
+| Windows |              x86_64              |
+|  Linux  |              x86_64              |
+|  macOS  |              arm64               |
+| Android | arm64-v8a / armeabi-v7a / x86_64 |
 
 ## Features
 
-- Pitch detection by FFT and YIN algorithms
-- Spectrum
+- Real-time pitch detection (FFT & YIN algorithms)
+- Real-time spectrum visualization
+- Cross-platform audio-only FFmpeg / FFprobe pipeline
 
-### future features
+### Planned Features
 
-- Audio recording
-- Audio file upload and analysis
+- Audio recording & export
+- Local audio file import & offline analysis
 
-## How to Run
+## Project Structure
 
-This is a Kotlin Multiplatform project targeting Android, iOS, Web, Desktop (JVM).
+```text
+AudioDetectionTool/
+├── androidApp/                   # Android entry point, packaging & instrumentation tests
+├── desktopApp/                   # Desktop (JVM) entry point, Compose Hot Reload & installers
+├── shared/                       # Shared KMP business logic & Compose UI
+│   └── src/commonMain/.../core/  # PitchDetector, SpectrumAnalyzer & unified FFmpegRunner
+├── third_party/
+│   ├── FFmpeg-Kit_KMP/           # FFmpegKit KMP wrapper (via Gradle includeBuild)
+│   └── KaudioAnalyser/           # Acoustic analysis library (via Gradle includeBuild)
+├── docs/
+│   ├── FFMPEG.md                 # FFmpeg Integration & Build Guide (Chinese)
+│   └── FFMPEG_en.md              # FFmpeg Integration & Build Guide (English)
+├── settings.gradle.kts           # Composite includeBuild & audio-only FFmpeg build config
+└── build.gradle.kts              # Root ffmpeg task group & pre-build native auto-check
+```
 
-* [/shared](./shared/src) is for code that will be shared across your Compose Multiplatform
-  applications.
-  It contains several subfolders:
-    - [commonMain](./shared/src/commonMain/kotlin) is for code that’s common for all targets.
-    - Other folders are for Kotlin code that will be compiled for only the platform indicated in the
-      folder name.
-* [/androidApp](./androidApp/src) is the Android application entry and packaging module.
-* [/desktopApp](./desktopApp/src) is the Desktop (JVM) application entry and packaging module.
+## Quick Start
 
-### Build and Run Android Application
+### 1. Clone with Submodules
 
-To build and run the development version of the Android app, use the run configuration from the run
-widget
-in your IDE’s toolbar or build it directly from the terminal:
+```bash
+git clone --recurse-submodules https://github.com/SOR2171/Audio-Detection-Tool_FFmpegKit.git
+cd Audio-Detection-Tool_FFmpegKit
+```
 
-- on macOS/Linux
-  ```shell
-  ./gradlew :androidApp:assembleDebug
-  ```
-- on Windows
-  ```shell
-  .\gradlew.bat :androidApp:assembleDebug
-  ```
+If already cloned without submodules:
 
-### Build and Run Desktop (JVM) Application
+```bash
+git submodule update --init --recursive
+```
 
-To build and run the development version of the desktop app, use the run configuration from the run
-widget
-in your IDE’s toolbar or run it directly from the terminal:
+### 2. Prepare FFmpeg Native Libraries
 
-- on macOS/Linux
-  ```shell
+Root Gradle automatically checks inner `FFmpeg-Kit_KMP` native artifacts before building or testing: if missing or outdated, it triggers Docker compilation automatically; if already built and up to date, it skips immediately.
+
+> First-time custom compilation requires Docker and a `GH_TOKEN` / `GITHUB_TOKEN` environment variable. For full details, configuration options, and tasks, see 👉 **[FFmpeg Integration & Build Guide](./docs/FFMPEG_en.md)**.
+
+### 3. Build & Run
+
+- **Run Desktop (JVM)**:
+  ```bash
+  # macOS / Linux
   ./gradlew :desktopApp:run
-  ```
-- on Windows
-  ```shell
+  # Windows
   .\gradlew.bat :desktopApp:run
   ```
+- **Run Desktop with Compose Hot Reload**:
+  ```bash
+  # macOS / Linux
+  ./gradlew :desktopApp:hotRun
+  # Windows
+  .\gradlew.bat :desktopApp:hotRun
+  ```
+- **Build Android Debug APK**:
+  ```bash
+  # macOS / Linux
+  ./gradlew :androidApp:assembleDebug
+  # Windows
+  .\gradlew.bat :androidApp:assembleDebug
+  ```
+- **Run Audio-Only JVM Tests**:
+  ```bash
+  # macOS / Linux
+  ./gradlew :shared:jvmTest
+  # Windows
+  .\gradlew.bat :shared:jvmTest
+  ```
 
----
+## License
 
-Learn more
-about [Kotlin Multiplatform](https://www.jetbrains.com/help/kotlin-multiplatform-dev/get-started.html),
-[Compose Multiplatform](https://github.com/JetBrains/compose-multiplatform/#compose-multiplatform),
-
-If you face any issues, please report them
-on [YouTrack](https://youtrack.jetbrains.com/newIssue?project=CMP).
+This project is licensed under the **[GNU Lesser General Public License v3.0 (LGPL-3.0)](./LICENSE)**, aligned with the bundled audio-only LGPL-3.0 FFmpeg / FFmpegKit shared libraries.
