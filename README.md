@@ -20,7 +20,7 @@
 
 内部提供了，基于 [ffmpeg-kit-builders](https://github.com/akashskypatel/ffmpeg-kit-builders) 的 jna 封装方案。
 
-|   系统    |               平台                |
+|  系统   |              平台               |
 |:-------:|:-------------------------------:|
 | Windows |               X64               |
 |  Linux  |               X64               |

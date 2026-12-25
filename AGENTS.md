@@ -4,6 +4,26 @@ description: AudioDetectionTool 与 FFmpeg-Kit_KMP 集成、音频专用 FFmpeg 
 
 # AudioDetectionTool — FFmpeg-Kit_KMP 架构与构建规范
 
+## 0. 项目结构与协议
+- **技术栈与协议**：Kotlin Multiplatform + Compose Multiplatform（目标平台：Android、Desktop JVM），仓库主协议为 **LGPL-3.0**（[LICENSE](./LICENSE)）。
+- **模块划分**：
+  - `androidApp/`：Android 应用入口（`MainActivity.kt`、`androidTest/FFmpegTestForAndroid.kt`），仅依赖 `:shared`。
+  - `desktopApp/`：JVM 桌面应用入口（`main.kt` 与打包配置），依赖 `:shared`。
+  - `shared/`：核心多平台模块（`android` + `jvm`）：
+    - `commonMain/.../core/entity/`：`NoteData`、`NoteNameStyle`、`Screens`、`WindowType`
+    - `commonMain/.../core/service/`：`PitchDetector`、`SpectrumAnalyzer`
+    - `commonMain/.../core/utils/`：`FFmpegRunner`（统一委托给 `FFmpeg-Kit_KMP`）、`Algorithm`、`NoteNameFormatter`、`Const`
+    - `commonMain/.../ui/`：`screens/`（`PitchDetectionScreen`、`SpectrumScreen`）、`component/`、`theme/`
+    - `androidMain/`、`jvmMain/`：仅保留轻量平台适配（`Platform.*`、`Type.*`）
+    - `commonTest/`（`FFmpegTest.kt`）、`jvmTest/`（`AudioFFmpegJvmTest.kt`）：纯音频 FFmpeg 测试
+- **第三方子模块（`third_party/`，均在 `settings.gradle.kts` 中通过 `includeBuild` 做依赖替换）**：
+  - `third_party/FFmpeg-Kit_KMP` → 替换 `io.github.sor2171:ffmpeg-kit-kmp`（`project(":shared")`），内部嵌套 `third_party/ffmpeg-kit-builders` 子模块。
+  - `third_party/KaudioAnalyser` → 替换 `io.github.sor2171:kaudioanalyser`（`project(":")`），提供跨平台音频分析算法。
+- **关键构建文件**：
+  - `settings.gradle.kts`：模块声明、`includeBuild` 替换，以及 `gradle.extra["ffmpegKitConfig"]` 音频专用 FFmpeg 编译配置。
+  - `build.gradle.kts`：外层 `ffmpeg` 任务组与编译前自动检查挂载。
+  - `gradle/libs.versions.toml`：统一依赖版本目录。
+
 ## 1. FFmpeg-Kit_KMP 双模式构建规则
 - **默认无参模式（GitHub Release）**：`third_party/FFmpeg-Kit_KMP` 在无任何自定义编译参数时，默认直接通过 HTTPS 从 GitHub Release（`akashskypatel/ffmpeg-kit-builders`，版本自动解析自子模块 `CHANGELOG.md`）下载预编译原生库，**不启动 Docker**。
 - **自定义参数模式（Docker 编译）**：只要存在任意自定义编译参数（如 `settings.gradle.kts` 的 `gradle.extra["ffmpegKitConfig"]`、`gradle/ffmpeg-kit.properties`、`-Pffmpeg*` 参数或非默认 `profile`），`buildFromSource` 自动为 `true`，默认启动 **Docker** 编译定制 FFmpeg。
