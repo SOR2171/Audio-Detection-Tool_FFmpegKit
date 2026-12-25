@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.withContext
 import space.kodio.core.AudioQuality
 import space.kodio.core.Kodio
+import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
 fun RecorderController(
@@ -28,7 +29,7 @@ fun RecorderController(
             withContext(Dispatchers.Default) {
                 val recorder = Kodio.recorder(quality = audioQuality)
                 try {
-                    delay(500) // wait for the recorder to be released
+                    delay(500.milliseconds) // wait for the recorder to be released
                     recorder.start()
                     recorder.liveAudioFlow?.toAudioWindows(
                         windowSize = bufferSize,

@@ -2,11 +2,40 @@
     <string name="app_name">Audio Detection Tool</string>
 
     <string name="cent">cent</string>
-    <string name="audio_quality">Audio Quality</string>
+    <string name="audio_quality">Sample Rate</string>
     <string name="buffer_size">Buffer Size</string>
+    <string name="reference_pitch">Reference Pitch</string>
+    <string name="note_style">Notation Style</string>
 
     <string name="pitch_detector">Pitch</string>
+    <string name="pitch_detector_desc">Real-time fundamental frequency detection and precision cent tuning gauge</string>
     <string name="spectrum">Spectrum</string>
+    <string name="spectrum_desc">Live 88-key piano-aligned spectrogram heatmap with octave markers</string>
+    <string name="all_features">Tools</string>
+    <string name="all_features_title">All Tools</string>
+    <string name="all_features_subtitle">Explore audio analysis tools and utilities</string>
 
-    <string name="settings">Settings</string>
+    <string name="category_realtime_analysis">Real-Time Analysis</string>
+
+    <string name="settings">Audio Settings</string>
+    <string name="done">Done</string>
+    <string name="back">Back</string>
+    <string name="clear">Clear</string>
+
+    <string name="start_recording">Start</string>
+    <string name="pause_recording">Pause</string>
+    <string name="resume_recording">Resume</string>
+    <string name="stop_recording">Stop</string>
+
+    <string name="status_listening">Listening</string>
+    <string name="status_paused">Paused</string>
+    <string name="status_standby">Standby</string>
+    <string name="status_in_tune">In Tune</string>
+    <string name="status_flat">Flat</string>
+    <string name="status_sharp">Sharp</string>
+
+    <string name="spectrum_empty_title">Ready to Analyze</string>
+    <string name="spectrum_empty_hint">Press Start below to capture live audio spectrogram</string>
+    <string name="engine_config">Audio Engine</string>
+    <string name="invalid_frequency">Enter a valid frequency (200–1000 Hz)</string>
 </resources>

@@ -1,16 +1,20 @@
 package com.github.sor2171.audiodetectiontool.ui.component
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ElevatedButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -21,45 +25,57 @@ import androidx.compose.ui.unit.dp
 
 @Composable
 fun <T> ButtonAndDropDownMenu(
-    length: Dp,
     onClick: () -> Unit,
     displayText: String,
-    menuText: @Composable (enumItem: T) -> Unit,
+    menuText: @Composable (item: T) -> Unit,
     expanded: Boolean,
     onDismissRequest: () -> Unit,
     onClickMenu: (T) -> Unit,
-    entries: Array<T>,
+    entries: Iterable<T>,
+    modifier: Modifier = Modifier,
+    minWidth: Dp = Dp.Unspecified
 ) {
-    ElevatedButton(
-        onClick = onClick,
-        shape = RoundedCornerShape(12.dp)
-    ) {
-        Row(
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.width(length)
+    Box(modifier = modifier) {
+        Surface(
+            onClick = onClick,
+            shape = RoundedCornerShape(12.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            border = BorderStroke(
+                width = 1.dp,
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+            )
         ) {
-            Text(
-                displayText,
-                color = MaterialTheme.colorScheme.onSecondaryContainer
-            )
-            Icon(
-                Icons.Default.ArrowDropDown,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSecondaryContainer
-            )
+            Row(
+                modifier = Modifier
+                    .widthIn(min = minWidth)
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = displayText,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Icon(
+                    imageVector = Icons.Rounded.KeyboardArrowDown,
+                    contentDescription = null,
+                    modifier = Modifier.padding(start = 4.dp).size(18.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
 
         DropdownMenu(
             expanded = expanded,
             onDismissRequest = onDismissRequest,
-            offset = DpOffset(0.dp, 8.dp)
+            offset = DpOffset(0.dp, 6.dp)
         ) {
-            entries.forEach { enumItem ->
+            entries.forEach { item ->
                 DropdownMenuItem(
-                    text = { menuText(enumItem) },
+                    text = { menuText(item) },
                     onClick = {
-                        onClickMenu(enumItem)
+                        onClickMenu(item)
                         onDismissRequest()
                     }
                 )

@@ -9,10 +9,14 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -20,18 +24,24 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import audiodetectiontool.shared.generated.resources.Res
+import audiodetectiontool.shared.generated.resources.pitch_detector
 import com.github.sor2171.audiodetectiontool.core.entity.NoteData
 import com.github.sor2171.audiodetectiontool.core.entity.NoteNameStyle
 import com.github.sor2171.audiodetectiontool.core.service.PitchDetector
+import com.github.sor2171.audiodetectiontool.core.utils.Const
 import com.github.sor2171.audiodetectiontool.core.utils.NoteNameFormatter
 import com.github.sor2171.audiodetectiontool.getPlatform
 import com.github.sor2171.audiodetectiontool.ui.component.PitchTrackerDisplayCard
 import com.github.sor2171.audiodetectiontool.ui.component.RecordButtons
 import com.github.sor2171.audiodetectiontool.ui.component.RecorderController
 import com.github.sor2171.audiodetectiontool.ui.component.SettingCard
+import com.github.sor2171.audiodetectiontool.ui.component.SettingsDialog
+import com.github.sor2171.audiodetectiontool.ui.component.ToolScreenLayout
 import com.github.sor2171.audiodetectiontool.ui.theme.AppTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.jetbrains.compose.resources.stringResource
 import space.kodio.core.AudioQuality
 
 @Composable
@@ -48,9 +58,12 @@ fun PitchTrackerScreen(
     onFrequencyChange: (Float) -> Unit,
     onStartRecording: () -> Unit,
     onStopRecording: () -> Unit,
-    onPauseRecording: () -> Unit
+    onPauseRecording: () -> Unit,
+    onBack: (() -> Unit)? = null
 ) {
-    var detectedFrequency by remember { mutableStateOf(0f) }
+    var detectedFrequency by remember { mutableFloatStateOf(0f) }
+    var showSettingsDialog by remember { mutableStateOf(false) }
+
     val detector = remember(audioQuality, bufferSize) {
         PitchDetector(audioQuality.format.sampleRate, bufferSize)
     }
@@ -63,7 +76,6 @@ fun PitchTrackerScreen(
         performOnWindow = { floatWindow ->
             val frequency = detector.detectPitchYIN(floatWindow)
             withContext(Dispatchers.Main) {
-                // stable the frequency by averaging with previous value
                 detectedFrequency = if (frequency > 0f) {
                     if (detectedFrequency == 0f) frequency
                     else detectedFrequency * 0.5f + frequency * 0.5f
@@ -74,139 +86,138 @@ fun PitchTrackerScreen(
         }
     )
 
-    val controlPanel = @Composable { modifier: Modifier ->
-        ControlPanel(
+    if (showSettingsDialog) {
+        SettingsDialog(
             selectedBufferSize = bufferSize,
-            audioQuality = audioQuality,
-            noteStyle = noteStyle,
+            selectedQuality = audioQuality,
+            selectedStyle = noteStyle,
             a4Frequency = a4Frequency,
-            isRecording = isRecording,
-            isPausing = isPausing,
-            onBufferSizeChange = onBufferSizeChange,
-            onQualityChange = onQualityChange,
             onStyleChange = onStyleChange,
+            onQualityChange = onQualityChange,
+            onBufferSizeChange = onBufferSizeChange,
             onFrequencyChange = onFrequencyChange,
-            onStartRecording = onStartRecording,
-            onStopRecording = {
-                onStopRecording()
-                detectedFrequency = 0f
-            },
-            onPauseRecording = onPauseRecording,
-            modifier = modifier
+            onDismissRequest = { showSettingsDialog = false }
         )
     }
 
-    val displayPanel = @Composable { modifier: Modifier ->
-        DisplayPanel(
-            detectedFrequency = detectedFrequency,
-            a4Frequency = a4Frequency,
-            noteStyle = noteStyle,
-            modifier = modifier
-        )
+    val styleSymbol = Const.symbolOfNoteStyle[noteStyle] ?: "A4"
+    val freqLabel = if (a4Frequency % 1f == 0f) "${a4Frequency.toInt()}" else "$a4Frequency"
+    val subtitle = "${audioQuality.format.sampleRate} Hz · $bufferSize · $styleSymbol=$freqLabel Hz"
+
+    val (noteName, cents) = if (detectedFrequency > 20f) {
+        NoteNameFormatter.getNoteData(detectedFrequency, a4Frequency, noteStyle)
+    } else {
+        NoteData("--", 0.0f)
     }
 
-    BoxWithConstraints(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(24.dp)
-    ) {
-        val isLandscape = maxWidth > maxHeight
-        if (isLandscape) {
-            Row(
-                modifier = Modifier.fillMaxSize(),
-                horizontalArrangement = Arrangement.SpaceAround,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    modifier = Modifier.weight(0.7f).fillMaxHeight(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    controlPanel(Modifier)
-                }
+    val handleStop = {
+        onStopRecording()
+        detectedFrequency = 0f
+    }
 
-                Box(
-                    modifier = Modifier.weight(1f).fillMaxHeight(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    displayPanel(Modifier)
-                }
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val showSideSettings = maxWidth >= 780.dp && maxWidth > maxHeight
+
+        ToolScreenLayout(
+            title = stringResource(Res.string.pitch_detector),
+            subtitle = subtitle,
+            onBack = onBack,
+            onOpenSettings = if (showSideSettings) null else {
+                { showSettingsDialog = true }
             }
-        } else {
-            Column(
-                modifier = Modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.SpaceAround,
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                controlPanel(Modifier)
-                displayPanel(Modifier)
+        ) {
+            if (showSideSettings) {
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(20.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .weight(1.35f)
+                            .fillMaxHeight(),
+                        verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        PitchTrackerDisplayCard(
+                            noteName = noteName,
+                            cents = cents,
+                            hz = detectedFrequency,
+                            isRecording = isRecording,
+                            isPausing = isPausing,
+                            modifier = Modifier.widthIn(max = 560.dp)
+                        )
+
+                        RecordButtons(
+                            isRecording = isRecording,
+                            isPausing = isPausing,
+                            onStartRecording = onStartRecording,
+                            onStopRecording = handleStop,
+                            onPauseRecording = onPauseRecording,
+                            modifier = Modifier.widthIn(max = 560.dp)
+                        )
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .weight(0.85f)
+                            .fillMaxHeight()
+                            .verticalScroll(rememberScrollState()),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        SettingCard(
+                            selectedBufferSize = bufferSize,
+                            selectedQuality = audioQuality,
+                            selectedStyle = noteStyle,
+                            a4Frequency = a4Frequency,
+                            onStyleChange = onStyleChange,
+                            onQualityChange = onQualityChange,
+                            onBufferSizeChange = onBufferSizeChange,
+                            onFrequencyChange = onFrequencyChange,
+                            modifier = Modifier.widthIn(max = 380.dp)
+                        )
+                    }
+                }
+            } else {
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                    verticalArrangement = Arrangement.SpaceBetween,
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        PitchTrackerDisplayCard(
+                            noteName = noteName,
+                            cents = cents,
+                            hz = detectedFrequency,
+                            isRecording = isRecording,
+                            isPausing = isPausing,
+                            modifier = Modifier.widthIn(max = 520.dp)
+                        )
+                    }
+
+                    RecordButtons(
+                        isRecording = isRecording,
+                        isPausing = isPausing,
+                        onStartRecording = onStartRecording,
+                        onStopRecording = handleStop,
+                        onPauseRecording = onPauseRecording,
+                        modifier = Modifier
+                            .widthIn(max = 520.dp)
+                            .padding(top = 12.dp, bottom = 4.dp)
+                    )
+                }
             }
         }
     }
-}
-
-@Composable
-private fun ControlPanel(
-    selectedBufferSize: Int,
-    audioQuality: AudioQuality,
-    noteStyle: NoteNameStyle,
-    a4Frequency: Float,
-    isRecording: Boolean,
-    isPausing: Boolean,
-    onBufferSizeChange: (Int) -> Unit,
-    onQualityChange: (AudioQuality) -> Unit,
-    onStyleChange: (NoteNameStyle) -> Unit,
-    onFrequencyChange: (Float) -> Unit,
-    onStartRecording: () -> Unit,
-    onStopRecording: () -> Unit,
-    onPauseRecording: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        SettingCard(
-            selectedBufferSize = selectedBufferSize,
-            selectedStyle = noteStyle,
-            selectedQuality = audioQuality,
-            a4Frequency = a4Frequency,
-            onBufferSizeChange = onBufferSizeChange,
-            onQualityChange = onQualityChange,
-            onStyleChange = onStyleChange,
-            onFrequencyChange = onFrequencyChange
-        )
-
-        RecordButtons(
-            isRecording = isRecording,
-            isPausing = isPausing,
-            onStartRecording = onStartRecording,
-            onStopRecording = onStopRecording,
-            onPauseRecording = onPauseRecording
-        )
-    }
-}
-
-@Composable
-private fun DisplayPanel(
-    detectedFrequency: Float,
-    a4Frequency: Float,
-    noteStyle: NoteNameStyle,
-    modifier: Modifier = Modifier
-) {
-    val (noteName, cents) = if (detectedFrequency > 20f)
-        NoteNameFormatter.getNoteData(
-            detectedFrequency,
-            a4Frequency,
-            noteStyle
-        ) else NoteData("--", 0.0f)
-
-    PitchTrackerDisplayCard(
-        noteName = noteName,
-        cents = cents,
-        hz = detectedFrequency,
-        modifier = modifier
-    )
 }
 
 @Preview(showBackground = true)
@@ -219,7 +230,7 @@ private fun PitchTrackerScreenPreview() {
             color = MaterialTheme.colorScheme.background
         ) {
             PitchTrackerScreen(
-                bufferSize = 2048,
+                bufferSize = 4096,
                 audioQuality = AudioQuality.Standard,
                 a4Frequency = 440f,
                 noteStyle = NoteNameStyle.Scientific,
