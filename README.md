@@ -1,6 +1,6 @@
 # ADT
 
-<img src="./composeApp/icons/icon.png" alt="logo" align="right" width="135">
+<img src="./desktopApp/icons/icon.png" alt="logo" align="right" width="135">
 
 **Audio Detection Tool**
 
@@ -41,11 +41,12 @@
 
 这是针对 Android、iOS、Web、Desktop (JVM) 的 Kotlin 多平台项目。
 
-* [/composeApp](./composeApp/src) 用于跨您的 Compose Multiplatform 应用程序共享的代码。
+* [/shared](./shared/src) 用于跨您的 Compose Multiplatform 应用程序共享的代码。
   它包含几个子文件夹：
-    - [commonMain](./composeApp/src/commonMain/kotlin) 用于所有目标通用的代码。
+    - [commonMain](./shared/src/commonMain/kotlin) 用于所有目标通用的代码。
     - 其他文件夹用于仅为文件夹名称中指示的平台编译的 Kotlin 代码。
-      例如，如果您想在 Kotlin 应用的 iOS 部分使用 Apple 的 CoreCrypto，
+* [/androidApp](./androidApp/src) 为 Android 应用入口与打包模块。
+* [/desktopApp](./desktopApp/src) 为 Desktop (JVM) 应用入口与打包模块。
 
 ### 构建和运行 Android 应用程序
 
@@ -53,11 +54,11 @@
 
 - 在 macOS/Linux 上
   ```shell
-  ./gradlew :composeApp:assembleDebug
+  ./gradlew :androidApp:assembleDebug
   ```
 - 在 Windows 上
   ```shell
-  .\gradlew.bat :composeApp:assembleDebug
+  .\gradlew.bat :androidApp:assembleDebug
   ```
 
 ### 构建和运行 Desktop (JVM) 应用程序
@@ -66,35 +67,12 @@
 
 - 在 macOS/Linux 上
   ```shell
-  ./gradlew :composeApp:run
+  ./gradlew :desktopApp:run
   ```
 - 在 Windows 上
   ```shell
-  .\gradlew.bat :composeApp:run
+  .\gradlew.bat :desktopApp:run
   ```
-
-### 构建和运行 Web 应用程序
-
-要构建和运行 Web 应用的开发版本，请使用 IDE 工具栏中的运行配置小部件，或直接从终端运行：
-
-- 对于 Wasm 目标（更快，现代浏览器）：
-    - 在 macOS/Linux 上
-      ```shell
-      ./gradlew :composeApp:wasmJsBrowserDevelopmentRun
-      ```
-    - 在 Windows 上
-      ```shell
-      .\gradlew.bat :composeApp:wasmJsBrowserDevelopmentRun
-      ```
-- 对于 JS 目标（较慢，支持旧版浏览器）：
-    - 在 macOS/Linux 上
-      ```shell
-      ./gradlew :composeApp:jsBrowserDevelopmentRun
-      ```
-    - 在 Windows 上
-      ```shell
-      .\gradlew.bat :composeApp:jsBrowserDevelopmentRun
-      ```
 
 ---
 

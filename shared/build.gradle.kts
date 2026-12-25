@@ -1,0 +1,66 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
+plugins {
+    alias(libs.plugins.kotlinMultiplatform)
+    alias(libs.plugins.androidMultiplatformLibrary)
+    alias(libs.plugins.composeMultiplatform)
+    alias(libs.plugins.composeCompiler)
+}
+
+kotlin {
+    android {
+        namespace = "com.github.sor2171.audiodetectiontool.shared"
+        compileSdk = libs.versions.android.compileSdk.get().toInt()
+        minSdk = libs.versions.android.minSdk.get().toInt()
+        compilerOptions {
+            jvmTarget.set(JvmTarget.JVM_17)
+        }
+        androidResources {
+            enable = true
+        }
+    }
+
+    jvm()
+
+    sourceSets {
+        androidMain.dependencies {
+            implementation("net.java.dev.jna:jna:5.19.1@aar")
+            implementation(libs.compose.uiToolingPreview)
+            implementation(libs.androidx.activity.compose)
+        }
+        commonMain.dependencies {
+            implementation(libs.compose.runtime)
+            implementation(libs.compose.foundation)
+            implementation(libs.compose.material3)
+            implementation(libs.compose.ui)
+            implementation(libs.compose.components.resources)
+            implementation(libs.compose.uiToolingPreview)
+            implementation(libs.androidx.lifecycle.viewmodelCompose)
+            implementation(libs.androidx.lifecycle.runtimeCompose)
+            implementation(libs.material.icons.extended)
+
+            // https://github.com/SOR2171/FFmpeg-Kit_KMP (substituted by includeBuild)
+            implementation(libs.ffmpeg.kit.kmp)
+            // https://github.com/vinceglb/FileKit
+            implementation(libs.filekit.compose)
+            // https://github.com/dosier/kodio
+            api(libs.kodio.core)
+            // https://kotlin.github.io/multik/
+            implementation(libs.multik.kotlin)
+            implementation(libs.slf4j.api)
+            implementation(libs.slf4j.simple)
+        }
+        commonTest.dependencies {
+            implementation(libs.kotlin.test)
+        }
+        jvmMain.dependencies {
+            implementation(libs.jna)
+            implementation(compose.desktop.currentOs)
+            implementation(libs.kotlinx.coroutinesSwing)
+        }
+    }
+}
+
+compose.resources {
+    publicResClass = true
+}

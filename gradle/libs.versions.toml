@@ -11,6 +11,7 @@ androidx-lifecycle = "2.11.0"
 androidx-testExt = "1.3.0"
 composeHotReload = "1.1.1"
 composeMultiplatform = "1.10.3"
+ffmpegKitKmp = "0.11.6"
 filekitCompose = "0.8.8"
 jna = "5.19.1"
 kodio-core = "0.1.5"
@@ -22,6 +23,7 @@ multik = "0.3.1"
 slf4j = "2.0.18"
 
 [libraries]
+ffmpeg-kit-kmp = { module = "io.github.sor2171:ffmpeg-kit-kmp", version.ref = "ffmpegKitKmp" }
 filekit-compose = { module = "io.github.vinceglb:filekit-compose", version.ref = "filekitCompose" }
 jna = { module = "net.java.dev.jna:jna", version.ref = "jna" }
 kodio-core = { module = "space.kodio:core", version.ref = "kodio-core" }
@@ -50,8 +52,9 @@ slf4j-simple = { module = "org.slf4j:slf4j-simple", version.ref = "slf4j" }
 
 [plugins]
 androidApplication = { id = "com.android.application", version.ref = "agp" }
-androidLibrary = { id = "com.android.library", version.ref = "agp" }
+androidMultiplatformLibrary = { id = "com.android.kotlin.multiplatform.library", version.ref = "agp" }
 composeHotReload = { id = "org.jetbrains.compose.hot-reload", version.ref = "composeHotReload" }
 composeMultiplatform = { id = "org.jetbrains.compose", version.ref = "composeMultiplatform" }
 composeCompiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+kotlinJvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 kotlinMultiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
