@@ -1,20 +1,24 @@
 package com.github.sor2171.audiodetectiontool.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -30,24 +34,31 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
 import audiodetectiontool.shared.generated.resources.Res
-import audiodetectiontool.shared.generated.resources.settings
+import audiodetectiontool.shared.generated.resources.clear
+import audiodetectiontool.shared.generated.resources.spectrum
+import audiodetectiontool.shared.generated.resources.spectrum_empty_hint
+import audiodetectiontool.shared.generated.resources.spectrum_empty_title
 import com.github.sor2171.audiodetectiontool.core.entity.NoteNameStyle
 import com.github.sor2171.audiodetectiontool.core.service.SpectrumAnalyzer
+import com.github.sor2171.audiodetectiontool.core.utils.Const
 import com.github.sor2171.audiodetectiontool.getPlatform
 import com.github.sor2171.audiodetectiontool.ui.component.RecordButtons
 import com.github.sor2171.audiodetectiontool.ui.component.RecorderController
-import com.github.sor2171.audiodetectiontool.ui.component.SettingCard
+import com.github.sor2171.audiodetectiontool.ui.component.SettingsDialog
+import com.github.sor2171.audiodetectiontool.ui.component.ToolScreenLayout
 import com.github.sor2171.audiodetectiontool.ui.theme.AppTheme
 import org.jetbrains.compose.resources.stringResource
 import space.kodio.core.AudioQuality
 import kotlin.math.abs
 import kotlin.math.pow
+
+private val SpectrogramBackground = Color(0xFF0E1117)
 
 @Composable
 fun SpectrumScreen(
@@ -63,7 +74,8 @@ fun SpectrumScreen(
     onFrequencyChange: (Float) -> Unit,
     onStartRecording: () -> Unit,
     onStopRecording: () -> Unit,
-    onPauseRecording: () -> Unit
+    onPauseRecording: () -> Unit,
+    onBack: (() -> Unit)? = null
 ) {
     val analyzer = remember(bufferSize) { SpectrumAnalyzer(bufferSize) }
     val spectrumData by analyzer.spectrumState.collectAsState()
@@ -71,13 +83,9 @@ fun SpectrumScreen(
     val textMeasurer = rememberTextMeasurer()
 
     var showSettingDialog by remember { mutableStateOf(false) }
-    var historySize by remember { mutableStateOf(50) }
+    val historySize = 64
 
-    val pianoBinRanges = remember(
-        audioQuality,
-        bufferSize,
-        a4Frequency
-    ) {
+    val pianoBinRanges = remember(audioQuality, bufferSize, a4Frequency) {
         val ranges = mutableListOf<IntRange>()
         val resolution = audioQuality.format.sampleRate.toFloat() / bufferSize
         for (n in 1..88) {
@@ -88,7 +96,6 @@ fun SpectrumScreen(
             val binLow = (fLow / resolution).toInt().coerceIn(0, maxBin)
             val binHigh = (fHigh / resolution).toInt().coerceIn(0, maxBin)
             if (binLow > binHigh) {
-
                 val fCenter = a4Frequency * 2f.pow((n - 49) / 12f)
                 val binCenter = (fCenter / resolution).toInt().coerceIn(0, maxBin)
                 ranges.add(binCenter..binCenter)
@@ -110,128 +117,171 @@ fun SpectrumScreen(
     )
 
     if (showSettingDialog) {
-        Dialog(
+        SettingsDialog(
+            selectedBufferSize = bufferSize,
+            selectedQuality = audioQuality,
+            selectedStyle = noteStyle,
+            a4Frequency = a4Frequency,
+            onStyleChange = onStyleChange,
+            onQualityChange = onQualityChange,
+            onBufferSizeChange = onBufferSizeChange,
+            onFrequencyChange = onFrequencyChange,
             onDismissRequest = { showSettingDialog = false }
-        ) {
-            SettingCard(
-                selectedBufferSize = bufferSize,
-                selectedQuality = audioQuality,
-                selectedStyle = noteStyle,
-                a4Frequency = a4Frequency,
-                onStyleChange = onStyleChange,
-                onQualityChange = onQualityChange,
-                onBufferSizeChange = onBufferSizeChange,
-                onFrequencyChange = onFrequencyChange
-            )
+        )
+    }
+
+    LaunchedEffect(spectrumData) {
+        if (spectrumData.isEmpty()) return@LaunchedEffect
+        val pianoData = pianoBinRanges.map { binRange ->
+            var maxEnergy = -80f
+            for (i in binRange) {
+                if (i < spectrumData.size && spectrumData[i] > maxEnergy) {
+                    maxEnergy = spectrumData[i]
+                }
+            }
+            maxEnergy
+        }
+        historyBuffer.add(pianoData)
+        if (historyBuffer.size > historySize) {
+            historyBuffer.removeAt(0)
         }
     }
 
-    Column(
-        modifier = Modifier.fillMaxWidth()
-            .padding(16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Spacer(modifier = Modifier.height(8.dp))
+    val styleSymbol = Const.symbolOfNoteStyle[noteStyle] ?: "A4"
+    val freqLabel = if (a4Frequency % 1f == 0f) "${a4Frequency.toInt()}" else "$a4Frequency"
+    val subtitle = "${audioQuality.format.sampleRate} Hz · $bufferSize · $styleSymbol=$freqLabel Hz"
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.End
-        ) {
-            RecordButtons(
-                isRecording = isRecording,
-                isPausing = isPausing,
-                onStartRecording = onStartRecording,
-                onStopRecording = { onStopRecording(); historyBuffer.clear() },
-                onPauseRecording = onPauseRecording
-            )
-
-            Spacer(modifier = Modifier.fillMaxWidth(0.1f))
-
-            IconButton(
-                onClick = { showSettingDialog = true },
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Settings,
-                    contentDescription = stringResource(Res.string.settings)
-                )
-            }
-
-            Spacer(modifier = Modifier.fillMaxWidth(0.1f))
-        }
-
-        LaunchedEffect(spectrumData) {
-            if (spectrumData.isEmpty()) return@LaunchedEffect
-            val pianoData = pianoBinRanges.map { binRange ->
-                var maxEnergy = -80f
-                for (i in binRange) {
-                    if (i < spectrumData.size) {
-                        if (spectrumData[i] > maxEnergy) maxEnergy = spectrumData[i]
-                    }
-                }
-                maxEnergy
-            }
-            historyBuffer.add(pianoData)
-            if (historyBuffer.size > historySize) {
-                historyBuffer.removeFirst()
-            }
-        }
-
-        Canvas(
-            modifier = Modifier.fillMaxSize()
-        ) {
-            if (historyBuffer.isEmpty()) return@Canvas
-            val sliceWidth = size.width / historySize
-            val binHeight = size.height / 88f
-            historyBuffer.forEachIndexed { timeIndex, pianoSlice ->
-                val x = timeIndex * sliceWidth
-                pianoSlice.forEachIndexed { pianoIndex, dbValue ->
-
-                    val r = (1.5f - abs(4f * dbValue - 3f)).coerceIn(0f, 1f)
-                    val g = (1.5f - abs(4f * dbValue - 2f)).coerceIn(0f, 1f)
-                    val b = (1.5f - abs(4f * dbValue - 1f)).coerceIn(0f, 1f)
-
-                    val color = Color(red = r, green = g, blue = b)
-                    val y = size.height - (pianoIndex + 1) * binHeight
-                    drawRect(
-                        color = color,
-                        topLeft = Offset(x = x, y = y),
-                        size = Size(width = sliceWidth + 1f, height = binHeight + 1f)
+    ToolScreenLayout(
+        title = stringResource(Res.string.spectrum),
+        subtitle = subtitle,
+        onBack = onBack,
+        onOpenSettings = { showSettingDialog = true },
+        headerActions = {
+            if (historyBuffer.isNotEmpty()) {
+                FilledTonalIconButton(
+                    onClick = { historyBuffer.clear() },
+                    modifier = Modifier.size(44.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.DeleteOutline,
+                        contentDescription = stringResource(Res.string.clear),
+                        modifier = Modifier.size(20.dp)
                     )
                 }
             }
-
-            // White separators for each octave
-            for (i in 0..7) {
-                val bIndex = 2 + 12 * i
-                val separatorY = size.height - (bIndex + 1) * binHeight
-                drawLine(
-                    color = Color.White,
-                    start = Offset(0f, separatorY),
-                    end = Offset(size.width, separatorY),
-                    strokeWidth = 1f
-                )
-            }
-
-            // C4 label
-            val c4Index = 39
-            val c4LineY = size.height - c4Index * binHeight
-            val c4LayoutResult = textMeasurer.measure(
-                text = "C4",
-                style = TextStyle(
-                    color = Color.White,
-                    fontSize = 12.sp,
-                    background = Color.Black.copy(alpha = 0.5f)
-                )
-            )
-            drawText(
-                textLayoutResult = c4LayoutResult,
-                topLeft = Offset(
-                    x = 4.dp.toPx(),
-                    y = c4LineY - c4LayoutResult.size.height
-                )
-            )
         }
+    ) {
+
+        Surface(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth(),
+            shape = RoundedCornerShape(24.dp),
+            color = SpectrogramBackground,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+        ) {
+            Box(modifier = Modifier.fillMaxSize()) {
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    val sliceWidth = size.width / historySize
+                    val binHeight = size.height / 88f
+
+                    if (historyBuffer.isNotEmpty()) {
+                        historyBuffer.forEachIndexed { timeIndex, pianoSlice ->
+                            val x = timeIndex * sliceWidth
+                            pianoSlice.forEachIndexed { pianoIndex, dbValue ->
+                                val r = (1.5f - abs(4f * dbValue - 3f)).coerceIn(0f, 1f)
+                                val g = (1.5f - abs(4f * dbValue - 2f)).coerceIn(0f, 1f)
+                                val b = (1.5f - abs(4f * dbValue - 1f)).coerceIn(0f, 1f)
+
+                                val color = Color(red = r, green = g, blue = b)
+                                val y = size.height - (pianoIndex + 1) * binHeight
+                                drawRect(
+                                    color = color,
+                                    topLeft = Offset(x = x, y = y),
+                                    size = Size(width = sliceWidth + 1f, height = binHeight + 1f)
+                                )
+                            }
+                        }
+                    }
+
+                    // Octave separators and labels (C1 .. C8)
+                    val labelStyle = TextStyle(
+                        color = Color.White.copy(alpha = 0.85f),
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Medium,
+                        background = Color.Black.copy(alpha = 0.45f)
+                    )
+                    for (octave in 1..7) {
+                        val cIndex = 3 + 12 * (octave - 1) // 0-based index of C1..C7 on 88-key piano
+                        val lineY = size.height - cIndex * binHeight
+                        val isMiddleC = octave == 4
+                        drawLine(
+                            color = if (isMiddleC) {
+                                Color.White.copy(alpha = 0.55f)
+                            } else {
+                                Color.White.copy(alpha = 0.22f)
+                            },
+                            start = Offset(0f, lineY),
+                            end = Offset(size.width, lineY),
+                            strokeWidth = if (isMiddleC) 1.5f else 1f
+                        )
+
+                        val labelResult = textMeasurer.measure(" C$octave ", style = labelStyle)
+                        drawText(
+                            textLayoutResult = labelResult,
+                            topLeft = Offset(
+                                x = 8.dp.toPx(),
+                                y = (lineY - labelResult.size.height - 2.dp.toPx())
+                                    .coerceIn(0f, size.height - labelResult.size.height)
+                            )
+                        )
+                    }
+                }
+
+                if (historyBuffer.isEmpty()) {
+                    Column(
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .padding(horizontal = 32.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.GraphicEq,
+                            contentDescription = null,
+                            tint = Color.White.copy(alpha = 0.5f),
+                            modifier = Modifier.size(40.dp)
+                        )
+                        Text(
+                            text = stringResource(Res.string.spectrum_empty_title),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color.White.copy(alpha = 0.88f)
+                        )
+                        Text(
+                            text = stringResource(Res.string.spectrum_empty_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Color.White.copy(alpha = 0.6f)
+                        )
+                    }
+                }
+            }
+        }
+
+        RecordButtons(
+            isRecording = isRecording,
+            isPausing = isPausing,
+            onStartRecording = onStartRecording,
+            onStopRecording = {
+                onStopRecording()
+                historyBuffer.clear()
+            },
+            onPauseRecording = onPauseRecording,
+            modifier = Modifier
+                .align(Alignment.CenterHorizontally)
+                .widthIn(max = 360.dp)
+                .padding(bottom = 4.dp)
+        )
     }
 }
 
@@ -245,7 +295,7 @@ private fun SpectrumScreenPreview() {
             color = MaterialTheme.colorScheme.background
         ) {
             SpectrumScreen(
-                bufferSize = 2048,
+                bufferSize = 4096,
                 audioQuality = AudioQuality.High,
                 a4Frequency = 440f,
                 noteStyle = NoteNameStyle.Scientific,

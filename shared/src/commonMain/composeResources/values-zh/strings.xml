@@ -3,11 +3,40 @@
     <string name="app_name">音频检测工具</string>
 
     <string name="cent">音分</string>
-    <string name="audio_quality">录音质量</string>
+    <string name="audio_quality">采样率</string>
     <string name="buffer_size">缓冲区大小</string>
+    <string name="reference_pitch">基准音高</string>
+    <string name="note_style">音名制式</string>
 
     <string name="pitch_detector">音高检测</string>
-    <string name="spectrum">频谱图</string>
+    <string name="pitch_detector_desc">实时基频识别与高精度音分偏差调音表</string>
+    <string name="spectrum">频谱分析</string>
+    <string name="spectrum_desc">88 键钢琴音域对齐的实时频谱热力图</string>
+    <string name="all_features">全部功能</string>
+    <string name="all_features_title">全部功能</string>
+    <string name="all_features_subtitle">浏览并快速切换音频检测与分析工具</string>
 
-    <string name="settings">设置</string>
+    <string name="category_realtime_analysis">实时音频分析</string>
+
+    <string name="settings">音频设置</string>
+    <string name="done">完成</string>
+    <string name="back">返回</string>
+    <string name="clear">清空</string>
+
+    <string name="start_recording">开始检测</string>
+    <string name="pause_recording">暂停</string>
+    <string name="resume_recording">继续</string>
+    <string name="stop_recording">停止</string>
+
+    <string name="status_listening">正在监听</string>
+    <string name="status_paused">已暂停</string>
+    <string name="status_standby">待机中</string>
+    <string name="status_in_tune">音准准确</string>
+    <string name="status_flat">偏低</string>
+    <string name="status_sharp">偏高</string>
+
+    <string name="spectrum_empty_title">准备就绪</string>
+    <string name="spectrum_empty_hint">点击下方“开始检测”即可实时查看频谱热力图</string>
+    <string name="engine_config">音频引擎配置</string>
+    <string name="invalid_frequency">请输入有效频率（200–1000 Hz）</string>
 </resources>
