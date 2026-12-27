@@ -1,6 +1,6 @@
 package com.github.sor2171.audiodetectiontool
 
-import com.github.sor2171.audiodetectiontool.core.entity.NoteNameStyle
+import io.github.sor2171.kaudioanalyser.entity.NoteNameStyle
 import com.github.sor2171.audiodetectiontool.core.entity.TempFileDeletionPolicy
 import com.github.sor2171.audiodetectiontool.core.service.AudioFileAnalyzer
 import com.github.sor2171.audiodetectiontool.core.service.TempFileManager

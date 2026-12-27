@@ -28,6 +28,9 @@ actual suspend fun decodeAudioFile(
                 )
             }
             if (nativeResult.isSuccess) {
+                if (deletionPolicy == TempFileDeletionPolicy.AutoOnSwitch) {
+                    TempFileManager.clearAllTempFiles()
+                }
                 return@runCatching nativeResult.getOrThrow()
             }
         }

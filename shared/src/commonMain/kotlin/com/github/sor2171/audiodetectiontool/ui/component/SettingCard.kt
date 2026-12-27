@@ -46,7 +46,7 @@ import audiodetectiontool.shared.generated.resources.invalid_frequency
 import audiodetectiontool.shared.generated.resources.note_style
 import audiodetectiontool.shared.generated.resources.reference_pitch
 import audiodetectiontool.shared.generated.resources.settings
-import com.github.sor2171.audiodetectiontool.core.entity.NoteNameStyle
+import io.github.sor2171.kaudioanalyser.entity.NoteNameStyle
 import com.github.sor2171.audiodetectiontool.core.utils.Const
 import org.jetbrains.compose.resources.stringResource
 import space.kodio.core.AudioQuality

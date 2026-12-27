@@ -8,6 +8,8 @@ plugins {
 }
 
 kotlin {
+    jvmToolchain(25)
+
     android {
         namespace = "${AppConfig.packageName}.shared"
         compileSdk {

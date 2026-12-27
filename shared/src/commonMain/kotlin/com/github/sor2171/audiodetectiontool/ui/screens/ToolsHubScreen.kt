@@ -48,7 +48,7 @@ import audiodetectiontool.shared.generated.resources.status_listening
 import audiodetectiontool.shared.generated.resources.status_paused
 import audiodetectiontool.shared.generated.resources.status_standby
 import com.github.sor2171.audiodetectiontool.core.entity.LoadedAudioFile
-import com.github.sor2171.audiodetectiontool.core.entity.NoteNameStyle
+import io.github.sor2171.kaudioanalyser.entity.NoteNameStyle
 import com.github.sor2171.audiodetectiontool.core.entity.Screens
 import com.github.sor2171.audiodetectiontool.core.entity.TempFileDeletionPolicy
 import com.github.sor2171.audiodetectiontool.core.service.AudioFileAnalyzer
@@ -75,7 +75,7 @@ fun ToolsHubScreen(
     onStyleChange: (NoteNameStyle) -> Unit,
     onFrequencyChange: (Float) -> Unit,
     loadedAudio: LoadedAudioFile? = null,
-    deletionPolicy: TempFileDeletionPolicy = TempFileDeletionPolicy.AutoAfterParse,
+    deletionPolicy: TempFileDeletionPolicy = TempFileDeletionPolicy.AutoOnSwitch,
     onOpenFileControl: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {

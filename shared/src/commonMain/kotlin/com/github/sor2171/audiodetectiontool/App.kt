@@ -29,13 +29,18 @@ import audiodetectiontool.shared.generated.resources.Res
 import audiodetectiontool.shared.generated.resources.decode_failed
 import audiodetectiontool.shared.generated.resources.open_audio_file
 import com.github.sor2171.audiodetectiontool.core.entity.LoadedAudioFile
-import com.github.sor2171.audiodetectiontool.core.entity.NoteNameStyle
 import com.github.sor2171.audiodetectiontool.core.entity.Screens
+import io.github.sor2171.kaudioanalyser.entity.FileLoudnessReport
+import io.github.sor2171.kaudioanalyser.entity.LoudnessTargetPreset
+import io.github.sor2171.kaudioanalyser.entity.LoudnessUnit
+import io.github.sor2171.kaudioanalyser.entity.NoteNameStyle
 import com.github.sor2171.audiodetectiontool.core.entity.TempFileDeletionPolicy
 import com.github.sor2171.audiodetectiontool.core.service.decodeAudioFile
 import com.github.sor2171.audiodetectiontool.ui.component.FileControlDialog
+import com.github.sor2171.audiodetectiontool.ui.screens.FileLoudnessScreen
 import com.github.sor2171.audiodetectiontool.ui.screens.FileSpectrogramScreen
 import com.github.sor2171.audiodetectiontool.ui.screens.PitchTrackerScreen
+import com.github.sor2171.audiodetectiontool.ui.screens.RealtimeLoudnessScreen
 import com.github.sor2171.audiodetectiontool.ui.screens.SpectrumScreen
 import com.github.sor2171.audiodetectiontool.ui.screens.ToolsHubScreen
 import com.github.sor2171.audiodetectiontool.ui.theme.AppTheme
@@ -61,6 +66,10 @@ fun App() {
     var a4Frequency by rememberSaveable { mutableStateOf(440f) }
     var noteStyle by rememberSaveable { mutableStateOf(NoteNameStyle.Scientific) }
 
+    var loudnessUnit by rememberSaveable { mutableStateOf(LoudnessUnit.LUFS) }
+    var loudnessTarget by rememberSaveable { mutableStateOf(LoudnessTargetPreset.EbuR128) }
+    var splCalibrationOffset by rememberSaveable { mutableStateOf(94f) }
+
     var isRecording by rememberSaveable { mutableStateOf(false) }
     var isPausing by rememberSaveable { mutableStateOf(false) }
 
@@ -68,10 +77,11 @@ fun App() {
 
     // Shared audio file & temp file control state
     var loadedAudio by remember { mutableStateOf<LoadedAudioFile?>(null) }
+    var cachedLoudnessReport by remember { mutableStateOf<FileLoudnessReport?>(null) }
     var isDecodingAudio by remember { mutableStateOf(false) }
     var audioDecodeError by remember { mutableStateOf<String?>(null) }
     var tempDeletionPolicy by rememberSaveable {
-        mutableStateOf(TempFileDeletionPolicy.AutoAfterParse)
+        mutableStateOf(TempFileDeletionPolicy.AutoOnSwitch)
     }
     var showFileControlDialog by remember { mutableStateOf(false) }
 
@@ -94,6 +104,7 @@ fun App() {
                 )
                 result.onSuccess { audio ->
                     loadedAudio = audio
+                    cachedLoudnessReport = null
                 }.onFailure { err ->
                     audioDecodeError = "$decodeFailedPrefix: ${err.message.orEmpty()}"
                 }
@@ -177,6 +188,29 @@ fun App() {
                             onBack = backToTools
                         )
 
+                        Screens.RealtimeLoudness -> RealtimeLoudnessScreen(
+                            bufferSize = bufferSize,
+                            audioQuality = audioQuality,
+                            a4Frequency = a4Frequency,
+                            noteStyle = noteStyle,
+                            loudnessUnit = loudnessUnit,
+                            loudnessTarget = loudnessTarget,
+                            splCalibrationOffset = splCalibrationOffset,
+                            isRecording = isRecording,
+                            isPausing = isPausing,
+                            onBufferSizeChange = { bufferSize = it },
+                            onQualityChange = { audioQuality = it },
+                            onStyleChange = { noteStyle = it },
+                            onFrequencyChange = { a4Frequency = it },
+                            onLoudnessUnitChange = { loudnessUnit = it },
+                            onLoudnessTargetChange = { loudnessTarget = it },
+                            onSplOffsetChange = { splCalibrationOffset = it },
+                            onStartRecording = { isRecording = true },
+                            onStopRecording = { isRecording = false; isPausing = false },
+                            onPauseRecording = { isPausing = !isPausing },
+                            onBack = backToTools
+                        )
+
                         Screens.Spectrum -> SpectrumScreen(
                             bufferSize = bufferSize,
                             audioQuality = audioQuality,
@@ -208,6 +242,31 @@ fun App() {
                             onQualityChange = { audioQuality = it },
                             onStyleChange = { noteStyle = it },
                             onFrequencyChange = { a4Frequency = it },
+                            onBack = backToTools
+                        )
+
+                        Screens.FileLoudness -> FileLoudnessScreen(
+                            loadedAudio = loadedAudio,
+                            cachedFullReport = cachedLoudnessReport,
+                            onFullReportComputed = { cachedLoudnessReport = it },
+                            isLoading = isDecodingAudio,
+                            errorMessage = audioDecodeError,
+                            bufferSize = bufferSize,
+                            audioQuality = audioQuality,
+                            a4Frequency = a4Frequency,
+                            noteStyle = noteStyle,
+                            loudnessUnit = loudnessUnit,
+                            loudnessTarget = loudnessTarget,
+                            splCalibrationOffset = splCalibrationOffset,
+                            onPickFile = { filePicker.launch() },
+                            onOpenFileControl = { showFileControlDialog = true },
+                            onBufferSizeChange = { bufferSize = it },
+                            onQualityChange = { audioQuality = it },
+                            onStyleChange = { noteStyle = it },
+                            onFrequencyChange = { a4Frequency = it },
+                            onLoudnessUnitChange = { loudnessUnit = it },
+                            onLoudnessTargetChange = { loudnessTarget = it },
+                            onSplOffsetChange = { splCalibrationOffset = it },
                             onBack = backToTools
                         )
 
