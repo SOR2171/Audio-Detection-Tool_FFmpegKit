@@ -11,6 +11,7 @@ import androidx.activity.result.launch
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.core.content.ContextCompat
+import com.github.sor2171.audiodetectiontool.core.service.SettingsRepository
 import space.kodio.core.Kodio
 import space.kodio.core.initialize
 
@@ -29,6 +30,9 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         Kodio.initialize(this)
+        SettingsRepository.initialize(
+            applicationContext.filesDir.resolve(SettingsRepository.DATA_STORE_FILE_NAME).absolutePath
+        )
         checkAndRequestAudioPermission()
         setContent {
             App()

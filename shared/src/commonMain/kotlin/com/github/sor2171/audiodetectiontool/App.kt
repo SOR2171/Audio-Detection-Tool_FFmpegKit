@@ -16,6 +16,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteItem
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -28,14 +30,12 @@ import androidx.compose.ui.unit.dp
 import audiodetectiontool.shared.generated.resources.Res
 import audiodetectiontool.shared.generated.resources.decode_failed
 import audiodetectiontool.shared.generated.resources.open_audio_file
+import com.github.sor2171.audiodetectiontool.core.entity.AppSettings
 import com.github.sor2171.audiodetectiontool.core.entity.LoadedAudioFile
 import com.github.sor2171.audiodetectiontool.core.entity.Screens
-import io.github.sor2171.kaudioanalyser.entity.FileLoudnessReport
-import io.github.sor2171.kaudioanalyser.entity.LoudnessTargetPreset
-import io.github.sor2171.kaudioanalyser.entity.LoudnessUnit
-import io.github.sor2171.kaudioanalyser.entity.NoteNameStyle
-import com.github.sor2171.audiodetectiontool.core.entity.TempFileDeletionPolicy
+import com.github.sor2171.audiodetectiontool.core.service.SettingsRepository
 import com.github.sor2171.audiodetectiontool.core.service.decodeAudioFile
+import io.github.sor2171.kaudioanalyser.entity.FileLoudnessReport
 import com.github.sor2171.audiodetectiontool.ui.component.FileControlDialog
 import com.github.sor2171.audiodetectiontool.ui.screens.FileLoudnessScreen
 import com.github.sor2171.audiodetectiontool.ui.screens.FileSpectrogramScreen
@@ -49,7 +49,6 @@ import io.github.vinceglb.filekit.core.PickerMode
 import io.github.vinceglb.filekit.core.PickerType
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
-import space.kodio.core.AudioQuality
 
 private val SupportedAudioExtensions = listOf(
     "wav", "mp3", "flac", "ogg", "m4a", "aac", "opus", "aif", "aiff", "au", "wma"
@@ -61,14 +60,12 @@ fun App() {
     val platformData = getPlatform()
     val scope = rememberCoroutineScope()
 
-    var bufferSize by rememberSaveable { mutableStateOf(4096) }
-    var audioQuality by rememberSaveable { mutableStateOf(AudioQuality.Standard) }
-    var a4Frequency by rememberSaveable { mutableStateOf(440f) }
-    var noteStyle by rememberSaveable { mutableStateOf(NoteNameStyle.Scientific) }
+    val storedSettings by SettingsRepository.settings.collectAsState()
+    val appSettings = storedSettings ?: AppSettings.Default
 
-    var loudnessUnit by rememberSaveable { mutableStateOf(LoudnessUnit.LUFS) }
-    var loudnessTarget by rememberSaveable { mutableStateOf(LoudnessTargetPreset.EbuR128) }
-    var splCalibrationOffset by rememberSaveable { mutableStateOf(94f) }
+    LaunchedEffect(Unit) {
+        SettingsRepository.load()
+    }
 
     var isRecording by rememberSaveable { mutableStateOf(false) }
     var isPausing by rememberSaveable { mutableStateOf(false) }
@@ -80,9 +77,6 @@ fun App() {
     var cachedLoudnessReport by remember { mutableStateOf<FileLoudnessReport?>(null) }
     var isDecodingAudio by remember { mutableStateOf(false) }
     var audioDecodeError by remember { mutableStateOf<String?>(null) }
-    var tempDeletionPolicy by rememberSaveable {
-        mutableStateOf(TempFileDeletionPolicy.AutoOnSwitch)
-    }
     var showFileControlDialog by remember { mutableStateOf(false) }
 
     val decodeFailedPrefix = stringResource(Res.string.decode_failed)
@@ -100,7 +94,7 @@ fun App() {
                 val result = decodeAudioFile(
                     fileName = platformFile.name,
                     fileBytes = bytes,
-                    deletionPolicy = tempDeletionPolicy
+                    deletionPolicy = appSettings.tempDeletionPolicy
                 )
                 result.onSuccess { audio ->
                     loadedAudio = audio
@@ -124,8 +118,8 @@ fun App() {
             FileControlDialog(
                 loadedAudio = loadedAudio,
                 isDecoding = isDecodingAudio,
-                deletionPolicy = tempDeletionPolicy,
-                onDeletionPolicyChange = { tempDeletionPolicy = it },
+                deletionPolicy = appSettings.tempDeletionPolicy,
+                onDeletionPolicyChange = { v -> SettingsRepository.update { it.copy(tempDeletionPolicy = v) } },
                 onPickFile = { filePicker.launch() },
                 onDismissRequest = { showFileControlDialog = false }
             )
@@ -172,16 +166,16 @@ fun App() {
 
                     when (screen) {
                         Screens.PitchDetector -> PitchTrackerScreen(
-                            bufferSize = bufferSize,
-                            audioQuality = audioQuality,
-                            a4Frequency = a4Frequency,
-                            noteStyle = noteStyle,
+                            bufferSize = appSettings.bufferSize,
+                            audioQuality = appSettings.audioQuality,
+                            a4Frequency = appSettings.a4Frequency,
+                            noteStyle = appSettings.noteStyle,
                             isRecording = isRecording,
                             isPausing = isPausing,
-                            onBufferSizeChange = { bufferSize = it },
-                            onQualityChange = { audioQuality = it },
-                            onStyleChange = { noteStyle = it },
-                            onFrequencyChange = { a4Frequency = it },
+                            onBufferSizeChange = { v -> SettingsRepository.update { it.copy(bufferSize = v) } },
+                            onQualityChange = { v -> SettingsRepository.update { it.copy(audioQuality = v) } },
+                            onStyleChange = { v -> SettingsRepository.update { it.copy(noteStyle = v) } },
+                            onFrequencyChange = { v -> SettingsRepository.update { it.copy(a4Frequency = v) } },
                             onStartRecording = { isRecording = true },
                             onStopRecording = { isRecording = false; isPausing = false },
                             onPauseRecording = { isPausing = !isPausing },
@@ -189,22 +183,22 @@ fun App() {
                         )
 
                         Screens.RealtimeLoudness -> RealtimeLoudnessScreen(
-                            bufferSize = bufferSize,
-                            audioQuality = audioQuality,
-                            a4Frequency = a4Frequency,
-                            noteStyle = noteStyle,
-                            loudnessUnit = loudnessUnit,
-                            loudnessTarget = loudnessTarget,
-                            splCalibrationOffset = splCalibrationOffset,
+                            bufferSize = appSettings.bufferSize,
+                            audioQuality = appSettings.audioQuality,
+                            a4Frequency = appSettings.a4Frequency,
+                            noteStyle = appSettings.noteStyle,
+                            loudnessUnit = appSettings.loudnessUnit,
+                            loudnessTarget = appSettings.loudnessTarget,
+                            splCalibrationOffset = appSettings.splCalibrationOffset,
                             isRecording = isRecording,
                             isPausing = isPausing,
-                            onBufferSizeChange = { bufferSize = it },
-                            onQualityChange = { audioQuality = it },
-                            onStyleChange = { noteStyle = it },
-                            onFrequencyChange = { a4Frequency = it },
-                            onLoudnessUnitChange = { loudnessUnit = it },
-                            onLoudnessTargetChange = { loudnessTarget = it },
-                            onSplOffsetChange = { splCalibrationOffset = it },
+                            onBufferSizeChange = { v -> SettingsRepository.update { it.copy(bufferSize = v) } },
+                            onQualityChange = { v -> SettingsRepository.update { it.copy(audioQuality = v) } },
+                            onStyleChange = { v -> SettingsRepository.update { it.copy(noteStyle = v) } },
+                            onFrequencyChange = { v -> SettingsRepository.update { it.copy(a4Frequency = v) } },
+                            onLoudnessUnitChange = { v -> SettingsRepository.update { it.copy(loudnessUnit = v) } },
+                            onLoudnessTargetChange = { v -> SettingsRepository.update { it.copy(loudnessTarget = v) } },
+                            onSplOffsetChange = { v -> SettingsRepository.update { it.copy(splCalibrationOffset = v) } },
                             onStartRecording = { isRecording = true },
                             onStopRecording = { isRecording = false; isPausing = false },
                             onPauseRecording = { isPausing = !isPausing },
@@ -212,16 +206,16 @@ fun App() {
                         )
 
                         Screens.Spectrum -> SpectrumScreen(
-                            bufferSize = bufferSize,
-                            audioQuality = audioQuality,
-                            a4Frequency = a4Frequency,
-                            noteStyle = noteStyle,
+                            bufferSize = appSettings.bufferSize,
+                            audioQuality = appSettings.audioQuality,
+                            a4Frequency = appSettings.a4Frequency,
+                            noteStyle = appSettings.noteStyle,
                             isRecording = isRecording,
                             isPausing = isPausing,
-                            onBufferSizeChange = { bufferSize = it },
-                            onQualityChange = { audioQuality = it },
-                            onStyleChange = { noteStyle = it },
-                            onFrequencyChange = { a4Frequency = it },
+                            onBufferSizeChange = { v -> SettingsRepository.update { it.copy(bufferSize = v) } },
+                            onQualityChange = { v -> SettingsRepository.update { it.copy(audioQuality = v) } },
+                            onStyleChange = { v -> SettingsRepository.update { it.copy(noteStyle = v) } },
+                            onFrequencyChange = { v -> SettingsRepository.update { it.copy(a4Frequency = v) } },
                             onStartRecording = { isRecording = true },
                             onStopRecording = { isRecording = false; isPausing = false },
                             onPauseRecording = { isPausing = !isPausing },
@@ -232,16 +226,16 @@ fun App() {
                             loadedAudio = loadedAudio,
                             isLoading = isDecodingAudio,
                             errorMessage = audioDecodeError,
-                            bufferSize = bufferSize,
-                            audioQuality = audioQuality,
-                            a4Frequency = a4Frequency,
-                            noteStyle = noteStyle,
+                            bufferSize = appSettings.bufferSize,
+                            audioQuality = appSettings.audioQuality,
+                            a4Frequency = appSettings.a4Frequency,
+                            noteStyle = appSettings.noteStyle,
                             onPickFile = { filePicker.launch() },
                             onOpenFileControl = { showFileControlDialog = true },
-                            onBufferSizeChange = { bufferSize = it },
-                            onQualityChange = { audioQuality = it },
-                            onStyleChange = { noteStyle = it },
-                            onFrequencyChange = { a4Frequency = it },
+                            onBufferSizeChange = { v -> SettingsRepository.update { it.copy(bufferSize = v) } },
+                            onQualityChange = { v -> SettingsRepository.update { it.copy(audioQuality = v) } },
+                            onStyleChange = { v -> SettingsRepository.update { it.copy(noteStyle = v) } },
+                            onFrequencyChange = { v -> SettingsRepository.update { it.copy(a4Frequency = v) } },
                             onBack = backToTools
                         )
 
@@ -251,40 +245,40 @@ fun App() {
                             onFullReportComputed = { cachedLoudnessReport = it },
                             isLoading = isDecodingAudio,
                             errorMessage = audioDecodeError,
-                            bufferSize = bufferSize,
-                            audioQuality = audioQuality,
-                            a4Frequency = a4Frequency,
-                            noteStyle = noteStyle,
-                            loudnessUnit = loudnessUnit,
-                            loudnessTarget = loudnessTarget,
-                            splCalibrationOffset = splCalibrationOffset,
+                            bufferSize = appSettings.bufferSize,
+                            audioQuality = appSettings.audioQuality,
+                            a4Frequency = appSettings.a4Frequency,
+                            noteStyle = appSettings.noteStyle,
+                            loudnessUnit = appSettings.loudnessUnit,
+                            loudnessTarget = appSettings.loudnessTarget,
+                            splCalibrationOffset = appSettings.splCalibrationOffset,
                             onPickFile = { filePicker.launch() },
                             onOpenFileControl = { showFileControlDialog = true },
-                            onBufferSizeChange = { bufferSize = it },
-                            onQualityChange = { audioQuality = it },
-                            onStyleChange = { noteStyle = it },
-                            onFrequencyChange = { a4Frequency = it },
-                            onLoudnessUnitChange = { loudnessUnit = it },
-                            onLoudnessTargetChange = { loudnessTarget = it },
-                            onSplOffsetChange = { splCalibrationOffset = it },
+                            onBufferSizeChange = { v -> SettingsRepository.update { it.copy(bufferSize = v) } },
+                            onQualityChange = { v -> SettingsRepository.update { it.copy(audioQuality = v) } },
+                            onStyleChange = { v -> SettingsRepository.update { it.copy(noteStyle = v) } },
+                            onFrequencyChange = { v -> SettingsRepository.update { it.copy(a4Frequency = v) } },
+                            onLoudnessUnitChange = { v -> SettingsRepository.update { it.copy(loudnessUnit = v) } },
+                            onLoudnessTargetChange = { v -> SettingsRepository.update { it.copy(loudnessTarget = v) } },
+                            onSplOffsetChange = { v -> SettingsRepository.update { it.copy(splCalibrationOffset = v) } },
                             onBack = backToTools
                         )
 
                         Screens.AllFeatures -> ToolsHubScreen(
-                            bufferSize = bufferSize,
-                            audioQuality = audioQuality,
-                            a4Frequency = a4Frequency,
-                            noteStyle = noteStyle,
+                            bufferSize = appSettings.bufferSize,
+                            audioQuality = appSettings.audioQuality,
+                            a4Frequency = appSettings.a4Frequency,
+                            noteStyle = appSettings.noteStyle,
                             isRecording = isRecording,
                             isPausing = isPausing,
                             loadedAudio = loadedAudio,
-                            deletionPolicy = tempDeletionPolicy,
+                            deletionPolicy = appSettings.tempDeletionPolicy,
                             onOpenFileControl = { showFileControlDialog = true },
                             onSelectFeature = { target -> currentScreen = target },
-                            onBufferSizeChange = { bufferSize = it },
-                            onQualityChange = { audioQuality = it },
-                            onStyleChange = { noteStyle = it },
-                            onFrequencyChange = { a4Frequency = it }
+                            onBufferSizeChange = { v -> SettingsRepository.update { it.copy(bufferSize = v) } },
+                            onQualityChange = { v -> SettingsRepository.update { it.copy(audioQuality = v) } },
+                            onStyleChange = { v -> SettingsRepository.update { it.copy(noteStyle = v) } },
+                            onFrequencyChange = { v -> SettingsRepository.update { it.copy(a4Frequency = v) } }
                         )
                     }
                 }
