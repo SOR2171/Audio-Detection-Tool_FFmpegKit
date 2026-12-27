@@ -1,17 +1,20 @@
 package com.github.sor2171.audiodetectiontool.core.service
 
 import com.github.sor2171.audiodetectiontool.core.entity.LoadedAudioFile
-import com.github.sor2171.audiodetectiontool.core.entity.NoteNameStyle
 import com.github.sor2171.audiodetectiontool.core.utils.Const.WAVEFORM_PEAK_COUNT
+import io.github.sor2171.kaudioanalyser.entity.FileLoudnessReport
 import io.github.sor2171.kaudioanalyser.entity.NoteData as KaNoteData
-import io.github.sor2171.kaudioanalyser.entity.NoteNameStyle as KaNoteNameStyle
+import io.github.sor2171.kaudioanalyser.entity.NoteNameStyle
+import io.github.sor2171.kaudioanalyser.entity.PianoSpectrogramWindow
 import io.github.sor2171.kaudioanalyser.entity.SegmentAnalysisResult
 import io.github.sor2171.kaudioanalyser.service.AudioSegmentAnalyzer
+import io.github.sor2171.kaudioanalyser.service.LoudnessAnalyzer
 import kotlin.math.roundToInt
 
 /**
- * Application-layer facade over [AudioSegmentAnalyzer] (from `third_party/KaudioAnalyser`)
- * for [LoadedAudioFile] instances, plus timeline time formatting/parsing helpers.
+ * Application-layer facade over [AudioSegmentAnalyzer] and [LoudnessAnalyzer] (from
+ * `third_party/KaudioAnalyser`) for [LoadedAudioFile] instances, plus timeline time
+ * formatting/parsing helpers.
  */
 object AudioFileAnalyzer {
 
@@ -31,7 +34,7 @@ object AudioFileAnalyzer {
         startSec = startSec,
         endSec = endSec,
         a4Frequency = a4Frequency,
-        noteStyle = noteStyle.toKaudioNoteStyle(),
+        noteStyle = noteStyle,
         spectrumBandCount = spectrumBandCount
     )
 
@@ -48,33 +51,46 @@ object AudioFileAnalyzer {
         maxColumns = maxColumns
     )
 
-    fun detectPitchAtTime(
+    fun computeSpectrogramRange(
         audio: LoadedAudioFile,
-        timeSec: Float,
+        startSec: Float,
+        endSec: Float,
         a4Frequency: Float,
-        noteStyle: NoteNameStyle,
-        windowSize: Int = 2048
-    ): KaNoteData = AudioSegmentAnalyzer.detectPitchAtTime(
+        bufferSize: Int = 2048,
+        maxColumns: Int = 480
+    ): PianoSpectrogramWindow = AudioSegmentAnalyzer.computePianoSpectrogramRange(
         samples = audio.samples,
         sampleRate = audio.analysisSampleRate,
-        timeSec = timeSec,
+        startSec = startSec,
+        endSec = endSec,
         a4Frequency = a4Frequency,
-        noteStyle = noteStyle.toKaudioNoteStyle(),
-        windowSize = windowSize
+        bufferSize = bufferSize,
+        maxColumns = maxColumns
     )
 
     fun detectPitchFromSpectrogram(
-        spectrogramColumns: List<FloatArray>,
-        durationSec: Float,
+        window: PianoSpectrogramWindow,
         timeSec: Float,
         a4Frequency: Float,
         noteStyle: NoteNameStyle
     ): KaNoteData = AudioSegmentAnalyzer.detectPitchFromSpectrogram(
-        spectrogramColumns = spectrogramColumns,
-        durationSec = durationSec,
+        window = window,
         timeSec = timeSec,
         a4Frequency = a4Frequency,
-        noteStyle = noteStyle.toKaudioNoteStyle()
+        noteStyle = noteStyle
+    )
+
+    fun analyzeLoudness(
+        audio: LoadedAudioFile,
+        startSec: Float = 0f,
+        endSec: Float = audio.durationSec,
+        maxTimelinePoints: Int = 600
+    ): FileLoudnessReport = LoudnessAnalyzer.analyze(
+        channels = audio.channelSamples,
+        sampleRate = audio.channelSampleRate,
+        startSec = startSec,
+        endSec = endSec,
+        maxTimelinePoints = maxTimelinePoints
     )
 
     fun formatTime(seconds: Float): String {
@@ -103,22 +119,16 @@ object AudioFileAnalyzer {
             1 -> parts[0].toFloatOrNull()?.takeIf { it >= 0f }
             2 -> {
                 val mins = parts[0].toIntOrNull()?.takeIf { it >= 0 } ?: return null
-                val secs = parts[1].toFloatOrNull()?.takeIf { it >= 0f && it < 60f } ?: return null
+                val secs = parts[1].toFloatOrNull()?.takeIf { it in 0f..<60f } ?: return null
                 mins * 60f + secs
             }
             3 -> {
                 val hours = parts[0].toIntOrNull()?.takeIf { it >= 0 } ?: return null
                 val mins = parts[1].toIntOrNull()?.takeIf { it in 0..59 } ?: return null
-                val secs = parts[2].toFloatOrNull()?.takeIf { it >= 0f && it < 60f } ?: return null
+                val secs = parts[2].toFloatOrNull()?.takeIf { it in 0f..<60f } ?: return null
                 hours * 3600f + mins * 60f + secs
             }
             else -> null
         }
-    }
-
-    private fun NoteNameStyle.toKaudioNoteStyle(): KaNoteNameStyle = when (this) {
-        NoteNameStyle.Scientific -> KaNoteNameStyle.Scientific
-        NoteNameStyle.Helmholtz -> KaNoteNameStyle.Helmholtz
-        NoteNameStyle.Solfege -> KaNoteNameStyle.Solfege
     }
 }

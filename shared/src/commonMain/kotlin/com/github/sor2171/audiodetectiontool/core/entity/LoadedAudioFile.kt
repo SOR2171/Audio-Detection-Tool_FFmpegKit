@@ -11,6 +11,8 @@ data class LoadedAudioFile(
     val analysisSampleRate: Int,
     val samples: FloatArray,
     val waveformPeaks: FloatArray,
+    val channelSampleRate: Int = analysisSampleRate,
+    val channelSamples: Array<FloatArray> = arrayOf(samples),
     val tempFilePath: String? = null,
     val playbackRecording: AudioRecording? = null
 ) {
@@ -24,10 +26,12 @@ data class LoadedAudioFile(
         if (originalSampleRate != other.originalSampleRate) return false
         if (channels != other.channels) return false
         if (analysisSampleRate != other.analysisSampleRate) return false
+        if (channelSampleRate != other.channelSampleRate) return false
         if (fileName != other.fileName) return false
         if (codecName != other.codecName) return false
         if (!samples.contentEquals(other.samples)) return false
         if (!waveformPeaks.contentEquals(other.waveformPeaks)) return false
+        if (!channelSamples.contentDeepEquals(other.channelSamples)) return false
         if (tempFilePath != other.tempFilePath) return false
 
         return true
@@ -38,11 +42,13 @@ data class LoadedAudioFile(
         result = 31 * result + originalSampleRate
         result = 31 * result + channels
         result = 31 * result + analysisSampleRate
+        result = 31 * result + channelSampleRate
         result = 31 * result + fileName.hashCode()
         result = 31 * result + codecName.hashCode()
         result = 31 * result + samples.contentHashCode()
         result = 31 * result + waveformPeaks.contentHashCode()
-        result = 31 * result + (tempFilePath?.hashCode() ?: 0)
+        result = 31 * result + channelSamples.contentDeepHashCode()
+        result = 31 * result + tempFilePath.hashCode()
         return result
     }
 }

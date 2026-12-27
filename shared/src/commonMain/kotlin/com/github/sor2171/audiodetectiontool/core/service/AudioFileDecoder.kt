@@ -14,7 +14,7 @@ import space.kodio.core.SampleLayout
 expect suspend fun decodeAudioFile(
     fileName: String,
     fileBytes: ByteArray,
-    deletionPolicy: TempFileDeletionPolicy = TempFileDeletionPolicy.AutoAfterParse
+    deletionPolicy: TempFileDeletionPolicy = TempFileDeletionPolicy.AutoOnSwitch
 ): Result<LoadedAudioFile>
 
 /**
@@ -31,52 +31,23 @@ internal fun audioRecordingToLoadedAudioFile(
     originalChannels: Int = recording.format.channels.count,
     tempFilePath: String? = null
 ): LoadedAudioFile {
-    val format = recording.format
-    val rawBytes = recording.toByteArray()
-    val channelCount = format.channels.count.coerceAtLeast(1)
-    val bytesPerSample = format.bytesPerSample.coerceAtLeast(1)
-    val frameCount = rawBytes.size / (bytesPerSample * channelCount)
+    val (srcRate, channelSamples) = extractChannelSamples(recording)
+    val channelCount = channelSamples.size
+    val frameCount = channelSamples.firstOrNull()?.size ?: 0
 
-    val monoSamples = FloatArray(frameCount)
-    when (val encoding = format.encoding) {
-        is SampleEncoding.PcmInt -> {
-            val isLittle = encoding.endianness == Endianness.Little
-            val isPlanar = encoding.layout == SampleLayout.Planar
-            val signed = encoding.signed
-            for (frame in 0 until frameCount) {
-                var sum = 0f
-                for (ch in 0 until channelCount) {
-                    val byteOffset = if (isPlanar) {
-                        (ch * frameCount + frame) * bytesPerSample
-                    } else {
-                        (frame * channelCount + ch) * bytesPerSample
-                    }
-                    sum += readPcmIntSample(rawBytes, byteOffset, encoding.bitDepth, isLittle, signed)
-                }
-                monoSamples[frame] = (sum / channelCount).coerceIn(-1f, 1f)
+    // Single-pass decode: reuse channel 0 for mono, or average decoded float arrays for multi-channel.
+    val monoSamples = if (channelCount == 1) {
+        channelSamples[0]
+    } else {
+        FloatArray(frameCount) { frame ->
+            var sum = 0f
+            for (ch in 0 until channelCount) {
+                sum += channelSamples[ch][frame]
             }
-        }
-        is SampleEncoding.PcmFloat -> {
-            val isPlanar = encoding.layout == SampleLayout.Planar
-            for (frame in 0 until frameCount) {
-                var sum = 0f
-                for (ch in 0 until channelCount) {
-                    val byteOffset = if (isPlanar) {
-                        (ch * frameCount + frame) * bytesPerSample
-                    } else {
-                        (frame * channelCount + ch) * bytesPerSample
-                    }
-                    sum += when (encoding.precision) {
-                        FloatPrecision.F32 -> Float.fromBits(readInt32Le(rawBytes, byteOffset))
-                        FloatPrecision.F64 -> Double.fromBits(readInt64Le(rawBytes, byteOffset)).toFloat()
-                    }
-                }
-                monoSamples[frame] = (sum / channelCount).coerceIn(-1f, 1f)
-            }
+            (sum / channelCount).coerceIn(-1f, 1f)
         }
     }
 
-    val srcRate = format.sampleRate.coerceAtLeast(1)
     val (analysisRate, finalSamples) = if (srcRate > 48000 && monoSamples.size > 1) {
         ANALYSIS_SAMPLE_RATE to AudioSegmentAnalyzer.downsampleLinear(monoSamples, srcRate, ANALYSIS_SAMPLE_RATE)
     } else {
@@ -95,9 +66,61 @@ internal fun audioRecordingToLoadedAudioFile(
         analysisSampleRate = analysisRate,
         samples = finalSamples,
         waveformPeaks = peaks,
+        channelSampleRate = srcRate,
+        channelSamples = channelSamples,
         tempFilePath = tempFilePath,
         playbackRecording = recording
     )
+}
+
+/**
+ * Extracts per-channel normalized PCM samples (`-1f..1f`) from [recording] without downmixing,
+ * preserving stereo / surround balance required by ITU-R BS.1770-4 loudness measurement.
+ */
+internal fun extractChannelSamples(recording: AudioRecording): Pair<Int, Array<FloatArray>> {
+    val format = recording.format
+    val rawBytes = recording.toByteArray()
+    val channelCount = format.channels.count.coerceAtLeast(1)
+    val bytesPerSample = format.bytesPerSample.coerceAtLeast(1)
+    val frameCount = rawBytes.size / (bytesPerSample * channelCount)
+
+    val channels = Array(channelCount) { FloatArray(frameCount) }
+    when (val encoding = format.encoding) {
+        is SampleEncoding.PcmInt -> {
+            val isLittle = encoding.endianness == Endianness.Little
+            val isPlanar = encoding.layout == SampleLayout.Planar
+            val signed = encoding.signed
+            for (frame in 0 until frameCount) {
+                for (ch in 0 until channelCount) {
+                    val byteOffset = if (isPlanar) {
+                        (ch * frameCount + frame) * bytesPerSample
+                    } else {
+                        (frame * channelCount + ch) * bytesPerSample
+                    }
+                    channels[ch][frame] = readPcmIntSample(
+                        rawBytes, byteOffset, encoding.bitDepth, isLittle, signed
+                    ).coerceIn(-1f, 1f)
+                }
+            }
+        }
+        is SampleEncoding.PcmFloat -> {
+            val isPlanar = encoding.layout == SampleLayout.Planar
+            for (frame in 0 until frameCount) {
+                for (ch in 0 until channelCount) {
+                    val byteOffset = if (isPlanar) {
+                        (ch * frameCount + frame) * bytesPerSample
+                    } else {
+                        (frame * channelCount + ch) * bytesPerSample
+                    }
+                    channels[ch][frame] = when (encoding.precision) {
+                        FloatPrecision.F32 -> Float.fromBits(readInt32Le(rawBytes, byteOffset))
+                        FloatPrecision.F64 -> Double.fromBits(readInt64Le(rawBytes, byteOffset)).toFloat()
+                    }.coerceIn(-1f, 1f)
+                }
+            }
+        }
+    }
+    return format.sampleRate.coerceAtLeast(1) to channels
 }
 
 private fun readPcmIntSample(

@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Audio Detection Tool</string>
+    <string name="app_name">ADT</string>
 
     <string name="cent">cent</string>
     <string name="audio_quality">Sample Rate</string>
@@ -75,4 +75,57 @@
     <string name="spectrum_empty_hint">Press Start below to capture live audio spectrogram</string>
     <string name="engine_config">Audio Engine</string>
     <string name="invalid_frequency">Enter a valid frequency (200–1000 Hz)</string>
+
+    <string name="realtime_loudness">Loudness</string>
+    <string name="realtime_loudness_desc">Real-time dBFS, True Peak (dBTP), LUFS/LKFS (M/S/I/LRA), and A/C/Z weighted SPL meter</string>
+    <string name="file_loudness">File Loudness</string>
+    <string name="file_loudness_desc">Analyze audio files or selected ranges for LUFS/LKFS, LRA, True Peak, dBFS, and A/C/Z weighted levels</string>
+
+    <string name="loudness_unit">Unit</string>
+    <string name="loudness_target">Target</string>
+    <string name="preset_ebu_r128">EBU R128</string>
+    <string name="preset_atsc_a85">ATSC A/85</string>
+    <string name="preset_streaming">Streaming</string>
+    <string name="preset_podcast">Podcast</string>
+
+    <string name="loudness_momentary">Momentary (M)</string>
+    <string name="loudness_short_term">Short-term (S)</string>
+    <string name="loudness_integrated">Integrated (I)</string>
+    <string name="loudness_lra">Loudness Range (LRA)</string>
+    <string name="loudness_max_m">M-Max</string>
+    <string name="loudness_max_s">S-Max</string>
+    <string name="loudness_sample_peak">Sample Peak</string>
+    <string name="loudness_true_peak">True Peak</string>
+    <string name="loudness_crest">Crest Factor</string>
+    <string name="loudness_plr">PLR</string>
+
+    <string name="loudness_bar_k">K-Weighted</string>
+    <string name="loudness_bar_dbfs">Digital Peak / RMS</string>
+    <string name="loudness_on_target">On Target</string>
+    <string name="loudness_too_loud">Over Target</string>
+    <string name="loudness_too_quiet">Below Target</string>
+    <string name="loudness_peak_clip">TP Over</string>
+    <string name="loudness_peak_ok">TP OK</string>
+    <string name="loudness_reset">Reset Stats</string>
+    <string name="loudness_elapsed">Elapsed</string>
+
+    <string name="loudness_weighting_section">IEC 61672 Weightings &amp; Approx. SPL</string>
+    <string name="loudness_weighting_a">A-Weighted</string>
+    <string name="loudness_weighting_c">C-Weighted</string>
+    <string name="loudness_weighting_z">Z-Weighted</string>
+    <string name="loudness_spl_approx">Approx. SPL</string>
+    <string name="loudness_spl_offset">SPL Calibration</string>
+    <string name="loudness_spl_offset_hint">Reference offset for uncalibrated microphones (0 dBFS = +offset dB SPL)</string>
+    <string name="loudness_spl_reset">94 dB</string>
+    <string name="loudness_leq">Leq</string>
+    <string name="loudness_lmax">Lmax</string>
+    <string name="loudness_lpeak">Lpeak</string>
+
+    <string name="loudness_trend_title">Live Loudness Trend</string>
+    <string name="loudness_trend_empty">Press Start to record real-time loudness curve</string>
+    <string name="loudness_timeline_hint">Drag handles or enter time to analyze a range · Tap to seek · Ctrl+wheel or pinch to zoom</string>
+    <string name="loudness_analyzing">Analyzing loudness…</string>
+    <string name="loudness_range_full">Full File</string>
+    <string name="loudness_range_selected">Selected Range</string>
+    <string name="loudness_playhead_readout">Cursor</string>
 </resources>

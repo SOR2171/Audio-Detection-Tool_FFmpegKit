@@ -60,6 +60,7 @@ import audiodetectiontool.shared.generated.resources.invalid_time_range
 import audiodetectiontool.shared.generated.resources.timeline_playback_hint
 import audiodetectiontool.shared.generated.resources.zoom_fit
 import com.github.sor2171.audiodetectiontool.core.service.AudioFileAnalyzer
+import io.github.sor2171.kaudioanalyser.entity.PianoSpectrogramWindow
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -72,12 +73,13 @@ private const val MAX_PLAYBACK_ZOOM = 32f
 
 @Composable
 fun SpectrogramPlaybackTimelineCard(
-    spectrogramColumns: List<FloatArray>,
+    spectrogramWindow: PianoSpectrogramWindow?,
     waveformPeaks: FloatArray,
     durationSec: Float,
     currentTimeSec: Float,
     isPlaying: Boolean,
     onSeek: (Float) -> Unit,
+    onVisibleRangeChange: (startSec: Float, endSec: Float) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val colorScheme = MaterialTheme.colorScheme
@@ -93,6 +95,11 @@ fun SpectrogramPlaybackTimelineCard(
     val maxViewStart = (safeDuration - visibleDuration).coerceAtLeast(0f)
     val clampedViewStart = viewStartSec.coerceIn(0f, maxViewStart)
     val viewEndSec = (clampedViewStart + visibleDuration).coerceAtMost(safeDuration)
+
+    // Notify parent of visible time window changes for on-demand spectrogram computation
+    LaunchedEffect(clampedViewStart, viewEndSec) {
+        onVisibleRangeChange(clampedViewStart, viewEndSec)
+    }
 
     // Keep latest state accessible inside pointerInput closures
     val latestDuration by rememberUpdatedState(safeDuration)
@@ -382,20 +389,23 @@ fun SpectrogramPlaybackTimelineCard(
                             strokeWidth = 1f
                         )
 
-                        // 88-key Spectrogram heatmap (or waveform fallback)
-                        if (spectrogramColumns.isNotEmpty()) {
-                            val totalCols = spectrogramColumns.size
-                            val startColIdx = floor((clampedViewStart / safeDuration) * totalCols)
-                                .toInt().coerceIn(0, totalCols - 1)
-                            val endColIdx = ceil((viewEndSec / safeDuration) * totalCols)
-                                .toInt().coerceIn(startColIdx + 1, totalCols)
-                            val colDuration = safeDuration / totalCols
+                        // 88-key Spectrogram heatmap (viewport-scoped, exact hopSize = bufferSize / 2)
+                        val specCols = spectrogramWindow?.columns.orEmpty()
+                        val specStart = spectrogramWindow?.startSec ?: 0f
+                        val specEnd = spectrogramWindow?.endSec ?: safeDuration
+                        val specSpan = (specEnd - specStart).coerceAtLeast(0f)
+
+                        if (specCols.isNotEmpty() && specSpan > 0f) {
+                            val totalCols = specCols.size
+                            val colDuration = specSpan / totalCols
                             val binHeight = contentHeight / 88f
 
-                            for (colIdx in startColIdx until endColIdx) {
-                                val slice = spectrogramColumns[colIdx]
-                                val colStartSec = colIdx * colDuration
-                                val colEndSec = (colIdx + 1) * colDuration
+                            for (colIdx in 0 until totalCols) {
+                                val colStartSec = specStart + colIdx * colDuration
+                                val colEndSec = specStart + (colIdx + 1) * colDuration
+                                if (colEndSec < clampedViewStart || colStartSec > viewEndSec) continue
+
+                                val slice = specCols[colIdx]
                                 val xLeft = ((colStartSec - clampedViewStart) / visibleDuration) * size.width
                                 val xRight = ((colEndSec - clampedViewStart) / visibleDuration) * size.width
                                 val drawLeft = xLeft.coerceIn(0f, size.width)

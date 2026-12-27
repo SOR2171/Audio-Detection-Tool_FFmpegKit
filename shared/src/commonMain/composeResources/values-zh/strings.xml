@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">音频检测工具</string>
+    <string name="app_name">ADT</string>
 
     <string name="cent">音分</string>
     <string name="audio_quality">采样率</string>
@@ -76,4 +76,57 @@
     <string name="spectrum_empty_hint">点击下方“开始检测”即可实时查看频谱热力图</string>
     <string name="engine_config">音频引擎配置</string>
     <string name="invalid_frequency">请输入有效频率（200–1000 Hz）</string>
+
+    <string name="realtime_loudness">实时响度</string>
+    <string name="realtime_loudness_desc">实时监测 dBFS、真实峰值 (dBTP)、LUFS/LKFS (M/S/I/LRA) 及 A/C/Z 计权声压参考</string>
+    <string name="file_loudness">文件响度</string>
+    <string name="file_loudness_desc">分析音频文件或选定区间的 LUFS/LKFS、LRA、真实峰值、dBFS 与 A/C/Z 计权响度</string>
+
+    <string name="loudness_unit">响度单位</string>
+    <string name="loudness_target">参考标准</string>
+    <string name="preset_ebu_r128">EBU R128</string>
+    <string name="preset_atsc_a85">ATSC A/85</string>
+    <string name="preset_streaming">流媒体</string>
+    <string name="preset_podcast">播客</string>
+
+    <string name="loudness_momentary">瞬时响度 (M)</string>
+    <string name="loudness_short_term">短期响度 (S)</string>
+    <string name="loudness_integrated">综合响度 (I)</string>
+    <string name="loudness_lra">响度范围 (LRA)</string>
+    <string name="loudness_max_m">最大瞬时</string>
+    <string name="loudness_max_s">最大短期</string>
+    <string name="loudness_sample_peak">采样峰值</string>
+    <string name="loudness_true_peak">真实峰值</string>
+    <string name="loudness_crest">峰值因数</string>
+    <string name="loudness_plr">峰响比 (PLR)</string>
+
+    <string name="loudness_bar_k">K-计权响度</string>
+    <string name="loudness_bar_dbfs">数字电平 (RMS / Peak)</string>
+    <string name="loudness_on_target">符合目标</string>
+    <string name="loudness_too_loud">偏高</string>
+    <string name="loudness_too_quiet">偏低</string>
+    <string name="loudness_peak_clip">峰值超限</string>
+    <string name="loudness_peak_ok">峰值正常</string>
+    <string name="loudness_reset">重置统计</string>
+    <string name="loudness_elapsed">累计时长</string>
+
+    <string name="loudness_weighting_section">IEC 61672 频率计权与估算声压级</string>
+    <string name="loudness_weighting_a">A 计权</string>
+    <string name="loudness_weighting_c">C 计权</string>
+    <string name="loudness_weighting_z">Z 计权</string>
+    <string name="loudness_spl_approx">估算声压</string>
+    <string name="loudness_spl_offset">SPL 校准偏移</string>
+    <string name="loudness_spl_offset_hint">未校准麦克风估算参考（0 dBFS = +偏移 dB SPL）</string>
+    <string name="loudness_spl_reset">94 dB</string>
+    <string name="loudness_leq">等效 (Leq)</string>
+    <string name="loudness_lmax">最大 (Lmax)</string>
+    <string name="loudness_lpeak">峰值 (Lpeak)</string>
+
+    <string name="loudness_trend_title">实时响度趋势</string>
+    <string name="loudness_trend_empty">点击下方“开始检测”即可记录实时响度曲线</string>
+    <string name="loudness_timeline_hint">拖动手柄或输入起止时间分析区间 · 点击跳转播放 · 双指或 Ctrl+滚轮缩放</string>
+    <string name="loudness_analyzing">正在分析响度…</string>
+    <string name="loudness_range_full">整首音频</string>
+    <string name="loudness_range_selected">选中区间</string>
+    <string name="loudness_playhead_readout">游标</string>
 </resources>

@@ -27,11 +27,11 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import audiodetectiontool.shared.generated.resources.Res
 import audiodetectiontool.shared.generated.resources.pitch_detector
-import com.github.sor2171.audiodetectiontool.core.entity.NoteData
-import com.github.sor2171.audiodetectiontool.core.entity.NoteNameStyle
-import com.github.sor2171.audiodetectiontool.core.service.PitchDetector
 import com.github.sor2171.audiodetectiontool.core.utils.Const
-import com.github.sor2171.audiodetectiontool.core.utils.NoteNameFormatter
+import io.github.sor2171.kaudioanalyser.entity.NoteData
+import io.github.sor2171.kaudioanalyser.entity.NoteNameStyle
+import io.github.sor2171.kaudioanalyser.service.PitchDetector
+import io.github.sor2171.kaudioanalyser.utils.NoteNameFormatter
 import com.github.sor2171.audiodetectiontool.getPlatform
 import com.github.sor2171.audiodetectiontool.ui.component.PitchTrackerDisplayCard
 import com.github.sor2171.audiodetectiontool.ui.component.RecordButtons
@@ -105,11 +105,13 @@ fun PitchTrackerScreen(
     val freqLabel = if (a4Frequency % 1f == 0f) "${a4Frequency.toInt()}" else "$a4Frequency"
     val subtitle = "${audioQuality.format.sampleRate} Hz · $bufferSize · $styleSymbol=$freqLabel Hz"
 
-    val (noteName, cents) = if (detectedFrequency > 20f) {
+    val noteData = if (detectedFrequency > 20f) {
         NoteNameFormatter.getNoteData(detectedFrequency, a4Frequency, noteStyle)
     } else {
-        NoteData("--", 0.0f)
+        NoteData(name = "--", cent = 0.0f)
     }
+    val noteName = noteData.name ?: "--"
+    val cents = noteData.cent
 
     val handleStop = {
         onStopRecording()

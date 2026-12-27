@@ -20,8 +20,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -44,8 +42,11 @@ import audiodetectiontool.shared.generated.resources.clear
 import audiodetectiontool.shared.generated.resources.spectrum
 import audiodetectiontool.shared.generated.resources.spectrum_empty_hint
 import audiodetectiontool.shared.generated.resources.spectrum_empty_title
-import com.github.sor2171.audiodetectiontool.core.entity.NoteNameStyle
-import com.github.sor2171.audiodetectiontool.core.service.SpectrumAnalyzer
+import io.github.sor2171.kaudioanalyser.entity.NoteNameStyle
+import io.github.sor2171.kaudioanalyser.service.AudioSegmentAnalyzer
+import io.github.sor2171.kaudioanalyser.service.SpectrumAnalyzer
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import com.github.sor2171.audiodetectiontool.core.utils.Const
 import com.github.sor2171.audiodetectiontool.getPlatform
 import com.github.sor2171.audiodetectiontool.ui.component.RecordButtons
@@ -56,7 +57,6 @@ import com.github.sor2171.audiodetectiontool.ui.theme.AppTheme
 import org.jetbrains.compose.resources.stringResource
 import space.kodio.core.AudioQuality
 import kotlin.math.abs
-import kotlin.math.pow
 
 private val SpectrogramBackground = Color(0xFF0E1117)
 
@@ -78,7 +78,6 @@ fun SpectrumScreen(
     onBack: (() -> Unit)? = null
 ) {
     val analyzer = remember(bufferSize) { SpectrumAnalyzer(bufferSize) }
-    val spectrumData by analyzer.spectrumState.collectAsState()
     val historyBuffer = remember { mutableStateListOf<List<Float>>() }
     val textMeasurer = rememberTextMeasurer()
 
@@ -86,24 +85,11 @@ fun SpectrumScreen(
     val historySize = 64
 
     val pianoBinRanges = remember(audioQuality, bufferSize, a4Frequency) {
-        val ranges = mutableListOf<IntRange>()
-        val resolution = audioQuality.format.sampleRate.toFloat() / bufferSize
-        for (n in 1..88) {
-            val fLow = a4Frequency * 2f.pow((n - 0.5f - 49) / 12f)
-            val fHigh = a4Frequency * 2f.pow((n + 0.5f - 49) / 12f)
-
-            val maxBin = bufferSize / 2 - 1
-            val binLow = (fLow / resolution).toInt().coerceIn(0, maxBin)
-            val binHigh = (fHigh / resolution).toInt().coerceIn(0, maxBin)
-            if (binLow > binHigh) {
-                val fCenter = a4Frequency * 2f.pow((n - 49) / 12f)
-                val binCenter = (fCenter / resolution).toInt().coerceIn(0, maxBin)
-                ranges.add(binCenter..binCenter)
-            } else {
-                ranges.add(binLow..binHigh)
-            }
-        }
-        ranges
+        AudioSegmentAnalyzer.buildPianoBinRanges(
+            sampleRate = audioQuality.format.sampleRate,
+            bufferSize = bufferSize,
+            a4Frequency = a4Frequency
+        )
     }
 
     RecorderController(
@@ -112,7 +98,23 @@ fun SpectrumScreen(
         audioQuality = audioQuality,
         bufferSize = bufferSize,
         performOnWindow = { floatWindow ->
-            analyzer.processAudioWindow(floatWindow)
+            val spectrumData = analyzer.processAudioWindow(floatWindow)
+            if (spectrumData.isEmpty()) return@RecorderController
+            val pianoData = pianoBinRanges.map { binRange ->
+                var maxEnergy = 0f
+                for (i in binRange) {
+                    if (i < spectrumData.size && spectrumData[i] > maxEnergy) {
+                        maxEnergy = spectrumData[i]
+                    }
+                }
+                maxEnergy
+            }
+            withContext(Dispatchers.Main) {
+                historyBuffer.add(pianoData)
+                if (historyBuffer.size > historySize) {
+                    historyBuffer.removeAt(0)
+                }
+            }
         }
     )
 
@@ -128,23 +130,6 @@ fun SpectrumScreen(
             onFrequencyChange = onFrequencyChange,
             onDismissRequest = { showSettingDialog = false }
         )
-    }
-
-    LaunchedEffect(spectrumData) {
-        if (spectrumData.isEmpty()) return@LaunchedEffect
-        val pianoData = pianoBinRanges.map { binRange ->
-            var maxEnergy = -80f
-            for (i in binRange) {
-                if (i < spectrumData.size && spectrumData[i] > maxEnergy) {
-                    maxEnergy = spectrumData[i]
-                }
-            }
-            maxEnergy
-        }
-        historyBuffer.add(pianoData)
-        if (historyBuffer.size > historySize) {
-            historyBuffer.removeAt(0)
-        }
     }
 
     val styleSymbol = Const.symbolOfNoteStyle[noteStyle] ?: "A4"
