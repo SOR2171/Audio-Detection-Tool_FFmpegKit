@@ -70,13 +70,14 @@ class SettingsRepositoryJvmTest {
 
             val initial = SettingsRepository.load()
             assertEquals(AppSettings.Default, initial)
+            assertEquals(LoudnessTargetPreset.Streaming, initial.loudnessTarget)
 
             SettingsRepository.update {
                 it.copy(
                     bufferSize = 16384,
                     a4Frequency = 442f,
                     loudnessUnit = LoudnessUnit.LKFS,
-                    loudnessTarget = LoudnessTargetPreset.Streaming,
+                    loudnessTarget = LoudnessTargetPreset.Podcast,
                     splCalibrationOffset = 88f,
                     tempDeletionPolicy = TempFileDeletionPolicy.AutoAfterParse
                 )
@@ -92,7 +93,7 @@ class SettingsRepositoryJvmTest {
             assertEquals(16384, reloaded.bufferSize)
             assertEquals(442f, reloaded.a4Frequency)
             assertEquals(LoudnessUnit.LKFS, reloaded.loudnessUnit)
-            assertEquals(LoudnessTargetPreset.Streaming, reloaded.loudnessTarget)
+            assertEquals(LoudnessTargetPreset.Podcast, reloaded.loudnessTarget)
             assertEquals(88f, reloaded.splCalibrationOffset)
             assertEquals(TempFileDeletionPolicy.AutoAfterParse, reloaded.tempDeletionPolicy)
         } finally {

@@ -2,9 +2,12 @@ package com.github.sor2171.audiodetectiontool.ui.screens
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -67,6 +70,7 @@ import com.github.sor2171.audiodetectiontool.ui.component.AudioFileBrowserContai
 import com.github.sor2171.audiodetectiontool.ui.component.AudioFilePlaybackEffect
 import com.github.sor2171.audiodetectiontool.ui.component.LoudnessConfigBar
 import com.github.sor2171.audiodetectiontool.ui.component.LoudnessLevelBar
+import com.github.sor2171.audiodetectiontool.ui.component.LoudnessMetricGrid
 import com.github.sor2171.audiodetectiontool.ui.component.LoudnessMetricTile
 import com.github.sor2171.audiodetectiontool.ui.component.LoudnessTimelineCard
 import com.github.sor2171.audiodetectiontool.ui.component.SettingsDialog
@@ -86,6 +90,7 @@ import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.stringResource
 import space.kodio.core.AudioQuality
 import kotlin.math.abs
+import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
 fun FileLoudnessScreen(
@@ -171,7 +176,7 @@ fun FileLoudnessScreen(
             selectedReport = base
             return@LaunchedEffect
         }
-        delay(120)
+        delay(120.milliseconds)
         isAnalyzing = true
         selectedReport = withContext(Dispatchers.Default) {
             AudioFileAnalyzer.analyzeLoudness(
@@ -422,95 +427,122 @@ private fun FileLoudnessSummaryCard(
             }
 
             // Primary summary row: Integrated Loudness & True Peak
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Surface(
-                    modifier = Modifier.weight(1.15f),
-                    shape = RoundedCornerShape(20.dp),
-                    color = colorScheme.primaryContainer.copy(alpha = 0.65f)
+            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                val compactSummary = maxWidth < 380.dp
+                val valueStyle = if (compactSummary) {
+                    MaterialTheme.typography.headlineMedium
+                } else {
+                    MaterialTheme.typography.headlineLarge
+                }
+                val boxPadding = if (compactSummary) 12.dp else 14.dp
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(IntrinsicSize.Max),
+                    horizontalArrangement = Arrangement.spacedBy(if (compactSummary) 8.dp else 12.dp)
                 ) {
-                    Column(
-                        modifier = Modifier.padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    Surface(
+                        modifier = Modifier
+                            .weight(if (compactSummary) 1f else 1.15f)
+                            .fillMaxHeight(),
+                        shape = RoundedCornerShape(20.dp),
+                        color = colorScheme.primaryContainer.copy(alpha = 0.65f)
                     ) {
-                        Text(
-                            text = stringResource(Res.string.loudness_integrated),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
-                        )
-                        Row(
-                            verticalAlignment = Alignment.Bottom,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        Column(
+                            modifier = Modifier.padding(boxPadding),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             Text(
-                                text = formatDbValue(summary.integratedLufs),
-                                style = MaterialTheme.typography.headlineLarge,
-                                fontWeight = FontWeight.Bold,
-                                color = colorScheme.onPrimaryContainer
-                            )
-                            Text(
-                                text = unitLabel,
-                                style = MaterialTheme.typography.labelLarge,
+                                text = stringResource(Res.string.loudness_integrated),
+                                style = MaterialTheme.typography.labelMedium,
                                 color = colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
-                                modifier = Modifier.padding(bottom = 4.dp)
-                            )
-                        }
-                        if (hasIntegrated) {
-                            Text(
-                                text = complianceText,
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = complianceColor,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
+                            Row(
+                                verticalAlignment = Alignment.Bottom,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Text(
+                                    text = formatDbValue(summary.integratedLufs),
+                                    style = valueStyle,
+                                    fontWeight = FontWeight.Bold,
+                                    color = colorScheme.onPrimaryContainer,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                                Text(
+                                    text = unitLabel,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
+                                    modifier = Modifier.padding(bottom = 3.dp),
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                            }
+                            if (hasIntegrated) {
+                                Text(
+                                    text = complianceText,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = complianceColor,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
                         }
                     }
-                }
 
-                Surface(
-                    modifier = Modifier.weight(0.85f),
-                    shape = RoundedCornerShape(20.dp),
-                    color = if (tpOver) clipRed.copy(alpha = 0.14f) else colorScheme.surfaceContainerHigh
-                ) {
-                    Column(
-                        modifier = Modifier.padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    Surface(
+                        modifier = Modifier
+                            .weight(if (compactSummary) 1f else 0.85f)
+                            .fillMaxHeight(),
+                        shape = RoundedCornerShape(20.dp),
+                        color = if (tpOver) clipRed.copy(alpha = 0.14f) else colorScheme.surfaceContainerHigh
                     ) {
-                        Text(
-                            text = stringResource(Res.string.loudness_true_peak),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = if (tpOver) clipRed else colorScheme.onSurfaceVariant
-                        )
-                        Row(
-                            verticalAlignment = Alignment.Bottom,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        Column(
+                            modifier = Modifier.padding(boxPadding),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             Text(
-                                text = formatDbValue(summary.maxTruePeakDbTp),
-                                style = MaterialTheme.typography.headlineLarge,
-                                fontWeight = FontWeight.Bold,
-                                color = if (tpOver) clipRed else colorScheme.onSurface
-                            )
-                            Text(
-                                text = "dBTP",
+                                text = stringResource(Res.string.loudness_true_peak),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = if (tpOver) clipRed else colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(bottom = 4.dp)
-                            )
-                        }
-                        if (summary.maxTruePeakDbTp > -99.5f) {
-                            Text(
-                                text = stringResource(if (tpOver) Res.string.loudness_peak_clip else Res.string.loudness_peak_ok) +
-                                    " (${formatDbValue(targetPreset.truePeakCeilingDbTp)})",
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = if (tpOver) clipRed else okGreen,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
+                            Row(
+                                verticalAlignment = Alignment.Bottom,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Text(
+                                    text = formatDbValue(summary.maxTruePeakDbTp),
+                                    style = valueStyle,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (tpOver) clipRed else colorScheme.onSurface,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                                Text(
+                                    text = "dBTP",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = if (tpOver) clipRed else colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(bottom = 3.dp),
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                            }
+                            if (summary.maxTruePeakDbTp > -99.5f) {
+                                Text(
+                                    text = stringResource(if (tpOver) Res.string.loudness_peak_clip else Res.string.loudness_peak_ok) +
+                                        " (${formatDbValue(targetPreset.truePeakCeilingDbTp)})",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = if (tpOver) clipRed else okGreen,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
                         }
                     }
                 }
@@ -534,58 +566,146 @@ private fun FileLoudnessSummaryCard(
 
             HorizontalDivider(color = colorScheme.outlineVariant.copy(alpha = 0.35f))
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                LoudnessMetricTile(
-                    label = stringResource(Res.string.loudness_rms),
-                    value = formatDbValue(summary.rmsDb),
-                    unit = "dBFS",
-                    modifier = Modifier.weight(1f)
-                )
-                LoudnessMetricTile(
-                    label = stringResource(Res.string.loudness_sample_peak),
-                    value = formatDbValue(summary.maxSamplePeakDb),
-                    unit = "dBFS",
-                    modifier = Modifier.weight(1f)
-                )
-                LoudnessMetricTile(
-                    label = stringResource(Res.string.loudness_lra),
-                    value = formatPositiveValue(summary.loudnessRangeLu),
-                    unit = "LU",
-                    modifier = Modifier.weight(1f)
-                )
-            }
+            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                if (maxWidth >= 520.dp) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(IntrinsicSize.Max),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            LoudnessMetricTile(
+                                label = stringResource(Res.string.loudness_rms),
+                                value = formatDbValue(summary.rmsDb),
+                                unit = "dBFS",
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                            )
+                            LoudnessMetricTile(
+                                label = stringResource(Res.string.loudness_sample_peak),
+                                value = formatDbValue(summary.maxSamplePeakDb),
+                                unit = "dBFS",
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                            )
+                            LoudnessMetricTile(
+                                label = stringResource(Res.string.loudness_lra),
+                                value = formatPositiveValue(summary.loudnessRangeLu),
+                                unit = "LU",
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                            )
+                        }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                LoudnessMetricTile(
-                    label = stringResource(Res.string.loudness_max_m),
-                    value = formatDbValue(summary.maxMomentaryLufs),
-                    unit = unitLabel,
-                    modifier = Modifier.weight(1f)
-                )
-                LoudnessMetricTile(
-                    label = stringResource(Res.string.loudness_max_s),
-                    value = formatDbValue(summary.maxShortTermLufs),
-                    unit = unitLabel,
-                    modifier = Modifier.weight(1f)
-                )
-                LoudnessMetricTile(
-                    label = stringResource(Res.string.loudness_crest),
-                    value = formatPositiveValue(summary.crestFactorDb),
-                    unit = "dB",
-                    modifier = Modifier.weight(1f)
-                )
-                LoudnessMetricTile(
-                    label = stringResource(Res.string.loudness_plr),
-                    value = formatPositiveValue(summary.plrLu),
-                    unit = "LU",
-                    modifier = Modifier.weight(1f)
-                )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(IntrinsicSize.Max),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            LoudnessMetricTile(
+                                label = stringResource(Res.string.loudness_max_m),
+                                value = formatDbValue(summary.maxMomentaryLufs),
+                                unit = unitLabel,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                            )
+                            LoudnessMetricTile(
+                                label = stringResource(Res.string.loudness_max_s),
+                                value = formatDbValue(summary.maxShortTermLufs),
+                                unit = unitLabel,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                            )
+                            LoudnessMetricTile(
+                                label = stringResource(Res.string.loudness_crest),
+                                value = formatPositiveValue(summary.crestFactorDb),
+                                unit = "dB",
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                            )
+                            LoudnessMetricTile(
+                                label = stringResource(Res.string.loudness_plr),
+                                value = formatPositiveValue(summary.plrLu),
+                                unit = "LU",
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                            )
+                        }
+                    }
+                } else {
+                    LoudnessMetricGrid(
+                        items = listOf(
+                            { tileModifier ->
+                                LoudnessMetricTile(
+                                    label = stringResource(Res.string.loudness_rms),
+                                    value = formatDbValue(summary.rmsDb),
+                                    unit = "dBFS",
+                                    modifier = tileModifier
+                                )
+                            },
+                            { tileModifier ->
+                                LoudnessMetricTile(
+                                    label = stringResource(Res.string.loudness_sample_peak),
+                                    value = formatDbValue(summary.maxSamplePeakDb),
+                                    unit = "dBFS",
+                                    modifier = tileModifier
+                                )
+                            },
+                            { tileModifier ->
+                                LoudnessMetricTile(
+                                    label = stringResource(Res.string.loudness_lra),
+                                    value = formatPositiveValue(summary.loudnessRangeLu),
+                                    unit = "LU",
+                                    modifier = tileModifier
+                                )
+                            },
+                            { tileModifier ->
+                                LoudnessMetricTile(
+                                    label = stringResource(Res.string.loudness_max_m),
+                                    value = formatDbValue(summary.maxMomentaryLufs),
+                                    unit = unitLabel,
+                                    modifier = tileModifier
+                                )
+                            },
+                            { tileModifier ->
+                                LoudnessMetricTile(
+                                    label = stringResource(Res.string.loudness_max_s),
+                                    value = formatDbValue(summary.maxShortTermLufs),
+                                    unit = unitLabel,
+                                    modifier = tileModifier
+                                )
+                            },
+                            { tileModifier ->
+                                LoudnessMetricTile(
+                                    label = stringResource(Res.string.loudness_crest),
+                                    value = formatPositiveValue(summary.crestFactorDb),
+                                    unit = "dB",
+                                    modifier = tileModifier
+                                )
+                            },
+                            { tileModifier ->
+                                LoudnessMetricTile(
+                                    label = stringResource(Res.string.loudness_plr),
+                                    value = formatPositiveValue(summary.plrLu),
+                                    unit = "LU",
+                                    modifier = tileModifier
+                                )
+                            }
+                        )
+                    )
+                }
             }
         }
     }
