@@ -239,9 +239,15 @@ jobs:
         if: runner.os != 'Windows'
         run: chmod +x ./gradlew
 
-      - name: Set up Android SDK
+      - name: Accept Android SDK licenses
         if: matrix.target == 'android'
-        uses: android-actions/setup-android@v3
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f | sort -V | tail -n 1)"
+          test -n "$SDKMANAGER"
+          set +o pipefail
+          yes | "$SDKMANAGER" --licenses >/dev/null
 
       - name: Decode Android Keystore
         if: matrix.target == 'android'
@@ -259,9 +265,29 @@ jobs:
         if: matrix.target == 'macos'
         run: ./gradlew :desktopApp:packageDmg --no-daemon
 
+      - name: Prepare Windows runner for jpackage
+        if: matrix.target == 'windows'
+        shell: pwsh
+        run: |
+          New-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem" -Name "LongPathsEnabled" -Value 1 -PropertyType DWORD -Force | Out-Null
+          try {
+            Add-MpPreference -ExclusionPath "$env:GITHUB_WORKSPACE", "$env:TEMP" -ErrorAction Stop
+          } catch {
+            Write-Host "Skipping Defender exclusion: $_"
+          }
+
       - name: Build Windows MSI
         if: matrix.target == 'windows'
         run: .\gradlew.bat :desktopApp:packageMsi --no-daemon
+
+      - name: Print jpackage logs on failure
+        if: failure() && matrix.target == 'windows'
+        shell: pwsh
+        run: |
+          Get-ChildItem -Path "desktopApp/build/compose/logs" -Recurse -File -ErrorAction SilentlyContinue | ForEach-Object {
+            Write-Host "=== $($_.FullName) ==="
+            Get-Content -Path $_.FullName
+          }
 
       - name: Build Linux DEB
         if: matrix.target == 'linux'
