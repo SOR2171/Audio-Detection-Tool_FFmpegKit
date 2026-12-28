@@ -6,9 +6,12 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -39,8 +42,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import audiodetectiontool.shared.generated.resources.Res
 import audiodetectiontool.shared.generated.resources.loudness_leq
@@ -107,12 +112,19 @@ fun formatDeltaLu(delta: Float): String {
     return "$sign${absVal / 10}.${absVal % 10} LU"
 }
 
+private val OrderedTargetPresets = listOf(
+    LoudnessTargetPreset.Streaming,
+    LoudnessTargetPreset.Podcast,
+    LoudnessTargetPreset.EbuR128,
+    LoudnessTargetPreset.AtscA85
+)
+
 @Composable
 fun targetPresetLabel(preset: LoudnessTargetPreset): String = when (preset) {
-    LoudnessTargetPreset.EbuR128 -> stringResource(Res.string.preset_ebu_r128)
-    LoudnessTargetPreset.AtscA85 -> stringResource(Res.string.preset_atsc_a85)
     LoudnessTargetPreset.Streaming -> stringResource(Res.string.preset_streaming)
     LoudnessTargetPreset.Podcast -> stringResource(Res.string.preset_podcast)
+    LoudnessTargetPreset.EbuR128 -> stringResource(Res.string.preset_ebu_r128)
+    LoudnessTargetPreset.AtscA85 -> stringResource(Res.string.preset_atsc_a85)
 }
 
 @Composable
@@ -170,7 +182,7 @@ fun LoudnessConfigBar(
                     style = MaterialTheme.typography.labelMedium,
                     color = colorScheme.onSurfaceVariant
                 )
-                LoudnessTargetPreset.entries.forEach { preset ->
+                OrderedTargetPresets.forEach { preset ->
                     FilterChip(
                         selected = targetPreset == preset,
                         onClick = { onTargetChange(preset) },
@@ -314,7 +326,8 @@ fun LoudnessMetricTile(
     unit: String,
     modifier: Modifier = Modifier,
     accentColor: Color = MaterialTheme.colorScheme.onSurface,
-    subLabel: String? = null
+    subLabel: String? = null,
+    reserveSubLabelSpace: Boolean = false
 ) {
     Surface(
         modifier = modifier,
@@ -343,7 +356,8 @@ fun LoudnessMetricTile(
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = accentColor,
-                    maxLines = 1
+                    maxLines = 1,
+                    softWrap = false
                 )
                 if (unit.isNotEmpty()) {
                     Text(
@@ -351,7 +365,9 @@ fun LoudnessMetricTile(
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(bottom = 2.dp),
-                        maxLines = 1
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
@@ -363,6 +379,53 @@ fun LoudnessMetricTile(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+            } else if (reserveSubLabelSpace) {
+                Text(
+                    text = " ",
+                    style = MaterialTheme.typography.labelSmall,
+                    maxLines = 1,
+                    modifier = Modifier.clearAndSetSemantics {}
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun LoudnessMetricGrid(
+    items: List<@Composable (Modifier) -> Unit>,
+    modifier: Modifier = Modifier,
+    wideColumns: Int = 4,
+    compactColumns: Int = 2,
+    wideBreakpoint: Dp = 520.dp,
+    horizontalSpacing: Dp = 8.dp,
+    verticalSpacing: Dp = 8.dp
+) {
+    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+        val columns = if (maxWidth >= wideBreakpoint) wideColumns else compactColumns
+        val rows = items.chunked(columns)
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(verticalSpacing)
+        ) {
+            rows.forEach { rowItems ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(IntrinsicSize.Max),
+                    horizontalArrangement = Arrangement.spacedBy(horizontalSpacing)
+                ) {
+                    rowItems.forEach { item ->
+                        item(
+                            Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                        )
+                    }
+                    repeat(columns - rowItems.size) {
+                        Spacer(Modifier.weight(1f))
+                    }
+                }
             }
         }
     }
@@ -414,41 +477,87 @@ fun WeightingSplCard(
                 }
             }
 
-            // A / C / Z side-by-side cards
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                WeightingColumnTile(
-                    title = stringResource(Res.string.loudness_weighting_a),
-                    splText = formatSplValue(snapshot.aWeightedRmsDb, splOffsetDb),
-                    splUnit = "dB(A)",
-                    dbfsText = "${formatDbValue(snapshot.aWeightedRmsDb)} dBFS(A)",
-                    stat1 = "$leqLabel ${formatDbValue(snapshot.aWeightedLeqDb)}",
-                    stat2 = "$lmaxLabel ${formatDbValue(snapshot.aWeightedMaxDb)}",
-                    accent = colorScheme.primary,
-                    modifier = Modifier.weight(1f)
-                )
-                WeightingColumnTile(
-                    title = stringResource(Res.string.loudness_weighting_c),
-                    splText = formatSplValue(snapshot.cWeightedRmsDb, splOffsetDb),
-                    splUnit = "dB(C)",
-                    dbfsText = "${formatDbValue(snapshot.cWeightedRmsDb)} dBFS(C)",
-                    stat1 = "$leqLabel ${formatDbValue(snapshot.cWeightedLeqDb)}",
-                    stat2 = "$lpeakLabel ${formatDbValue(snapshot.cWeightedMaxPeakDb)}",
-                    accent = colorScheme.secondary,
-                    modifier = Modifier.weight(1f)
-                )
-                WeightingColumnTile(
-                    title = stringResource(Res.string.loudness_weighting_z),
-                    splText = formatSplValue(snapshot.rmsDb, splOffsetDb),
-                    splUnit = "dB(Z)",
-                    dbfsText = "${formatDbValue(snapshot.rmsDb)} dBFS(Z)",
-                    stat1 = "$leqLabel ${formatDbValue(snapshot.zWeightedLeqDb)}",
-                    stat2 = "$lpeakLabel ${formatDbValue(snapshot.maxSamplePeakDb)}",
-                    accent = colorScheme.tertiary,
-                    modifier = Modifier.weight(1f)
-                )
+            // A / C / Z responsive cards (3 columns on wide screens, stacked horizontal rows on narrow phones)
+            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                val useColumns = maxWidth >= 420.dp
+                if (useColumns) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(IntrinsicSize.Max),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        WeightingColumnTile(
+                            title = stringResource(Res.string.loudness_weighting_a),
+                            splText = formatSplValue(snapshot.aWeightedRmsDb, splOffsetDb),
+                            splUnit = "dB(A)",
+                            dbfsText = "${formatDbValue(snapshot.aWeightedRmsDb)} dBFS(A)",
+                            stat1 = "$leqLabel ${formatDbValue(snapshot.aWeightedLeqDb)}",
+                            stat2 = "$lmaxLabel ${formatDbValue(snapshot.aWeightedMaxDb)}",
+                            accent = colorScheme.primary,
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                        )
+                        WeightingColumnTile(
+                            title = stringResource(Res.string.loudness_weighting_c),
+                            splText = formatSplValue(snapshot.cWeightedRmsDb, splOffsetDb),
+                            splUnit = "dB(C)",
+                            dbfsText = "${formatDbValue(snapshot.cWeightedRmsDb)} dBFS(C)",
+                            stat1 = "$leqLabel ${formatDbValue(snapshot.cWeightedLeqDb)}",
+                            stat2 = "$lpeakLabel ${formatDbValue(snapshot.cWeightedMaxPeakDb)}",
+                            accent = colorScheme.secondary,
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                        )
+                        WeightingColumnTile(
+                            title = stringResource(Res.string.loudness_weighting_z),
+                            splText = formatSplValue(snapshot.rmsDb, splOffsetDb),
+                            splUnit = "dB(Z)",
+                            dbfsText = "${formatDbValue(snapshot.rmsDb)} dBFS(Z)",
+                            stat1 = "$leqLabel ${formatDbValue(snapshot.zWeightedLeqDb)}",
+                            stat2 = "$lpeakLabel ${formatDbValue(snapshot.maxSamplePeakDb)}",
+                            accent = colorScheme.tertiary,
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                        )
+                    }
+                } else {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        WeightingRowTile(
+                            title = stringResource(Res.string.loudness_weighting_a),
+                            splText = formatSplValue(snapshot.aWeightedRmsDb, splOffsetDb),
+                            splUnit = "dB(A)",
+                            dbfsText = "${formatDbValue(snapshot.aWeightedRmsDb)} dBFS(A)",
+                            stat1 = "$leqLabel ${formatDbValue(snapshot.aWeightedLeqDb)}",
+                            stat2 = "$lmaxLabel ${formatDbValue(snapshot.aWeightedMaxDb)}",
+                            accent = colorScheme.primary
+                        )
+                        WeightingRowTile(
+                            title = stringResource(Res.string.loudness_weighting_c),
+                            splText = formatSplValue(snapshot.cWeightedRmsDb, splOffsetDb),
+                            splUnit = "dB(C)",
+                            dbfsText = "${formatDbValue(snapshot.cWeightedRmsDb)} dBFS(C)",
+                            stat1 = "$leqLabel ${formatDbValue(snapshot.cWeightedLeqDb)}",
+                            stat2 = "$lpeakLabel ${formatDbValue(snapshot.cWeightedMaxPeakDb)}",
+                            accent = colorScheme.secondary
+                        )
+                        WeightingRowTile(
+                            title = stringResource(Res.string.loudness_weighting_z),
+                            splText = formatSplValue(snapshot.rmsDb, splOffsetDb),
+                            splUnit = "dB(Z)",
+                            dbfsText = "${formatDbValue(snapshot.rmsDb)} dBFS(Z)",
+                            stat1 = "$leqLabel ${formatDbValue(snapshot.zWeightedLeqDb)}",
+                            stat2 = "$lpeakLabel ${formatDbValue(snapshot.maxSamplePeakDb)}",
+                            accent = colorScheme.tertiary
+                        )
+                    }
+                }
             }
 
             HorizontalDivider(color = colorScheme.outlineVariant.copy(alpha = 0.35f))
@@ -581,6 +690,98 @@ private fun WeightingColumnTile(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
+        }
+    }
+}
+
+@Composable
+private fun WeightingRowTile(
+    title: String,
+    splText: String,
+    splUnit: String,
+    dbfsText: String,
+    stat1: String,
+    stat2: String,
+    accent: Color,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = accent,
+                        maxLines = 1
+                    )
+                    Text(
+                        text = stringResource(Res.string.loudness_spl_approx),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
+                        maxLines = 1
+                    )
+                }
+                Row(
+                    verticalAlignment = Alignment.Bottom,
+                    horizontalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
+                    Text(
+                        text = splText,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                    Text(
+                        text = splUnit,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(bottom = 2.dp),
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
+            }
+
+            Column(
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Text(
+                    text = dbfsText,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1
+                )
+                Text(
+                    text = stat1,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
+                    maxLines = 1
+                )
+                Text(
+                    text = stat2,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
+                    maxLines = 1
+                )
+            }
         }
     }
 }

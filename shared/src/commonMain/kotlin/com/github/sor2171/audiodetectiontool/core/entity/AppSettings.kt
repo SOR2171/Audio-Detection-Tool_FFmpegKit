@@ -12,7 +12,7 @@ data class AppSettings(
     val a4Frequency: Float = 440f,
     val noteStyle: NoteNameStyle = NoteNameStyle.Scientific,
     val loudnessUnit: LoudnessUnit = LoudnessUnit.LUFS,
-    val loudnessTarget: LoudnessTargetPreset = LoudnessTargetPreset.EbuR128,
+    val loudnessTarget: LoudnessTargetPreset = LoudnessTargetPreset.Streaming,
     val splCalibrationOffset: Float = 94f,
     val tempDeletionPolicy: TempFileDeletionPolicy = TempFileDeletionPolicy.AutoOnSwitch
 ) {

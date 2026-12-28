@@ -5,8 +5,12 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -46,6 +50,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -83,6 +88,7 @@ import com.github.sor2171.audiodetectiontool.core.service.AudioFileAnalyzer
 import com.github.sor2171.audiodetectiontool.ui.component.ContinuousAudioRecorderController
 import com.github.sor2171.audiodetectiontool.ui.component.LoudnessConfigBar
 import com.github.sor2171.audiodetectiontool.ui.component.LoudnessLevelBar
+import com.github.sor2171.audiodetectiontool.ui.component.LoudnessMetricGrid
 import com.github.sor2171.audiodetectiontool.ui.component.LoudnessMetricTile
 import com.github.sor2171.audiodetectiontool.ui.component.RecordButtons
 import com.github.sor2171.audiodetectiontool.ui.component.SettingsDialog
@@ -105,7 +111,7 @@ import kotlin.math.abs
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeSource
 
-private const val MAX_TREND_POINTS = 600 // 60 seconds at 100 ms resolution
+private const val MAX_TREND_POINTS = 60 // 60 seconds at 100 ms resolution
 private val TrendBg = Color(0xFF0E1117)
 private val TrendShortTermColor = Color(0xFF4CC9F0)
 private val TrendMomentaryColor = Color(0xFF72EFDD)
@@ -331,10 +337,10 @@ private fun RealtimeLoudnessHeroCard(
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             // Top badges row
-            Row(
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Surface(
                     shape = RoundedCornerShape(999.dp),
@@ -359,71 +365,90 @@ private fun RealtimeLoudnessHeroCard(
                     }
                 }
 
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    if (hasIntegrated) {
-                        Surface(
-                            shape = RoundedCornerShape(999.dp),
-                            color = complianceColor.copy(alpha = 0.14f)
-                        ) {
-                            Text(
-                                text = complianceText,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = complianceColor,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
+                if (hasIntegrated || snapshot.maxTruePeakDbTp > -99.5f) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        if (hasIntegrated) {
+                            Surface(
+                                shape = RoundedCornerShape(999.dp),
+                                color = complianceColor.copy(alpha = 0.14f)
+                            ) {
+                                Text(
+                                    text = complianceText,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = complianceColor,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
                         }
-                    }
 
-                    if (snapshot.maxTruePeakDbTp > -99.5f) {
-                        val tpColor = if (tpOver) clipRed else okGreen
-                        Surface(
-                            shape = RoundedCornerShape(999.dp),
-                            color = tpColor.copy(alpha = 0.14f)
-                        ) {
-                            Text(
-                                text = stringResource(if (tpOver) Res.string.loudness_peak_clip else Res.string.loudness_peak_ok),
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = tpColor
-                            )
+                        if (snapshot.maxTruePeakDbTp > -99.5f) {
+                            val tpColor = if (tpOver) clipRed else okGreen
+                            Surface(
+                                shape = RoundedCornerShape(999.dp),
+                                color = tpColor.copy(alpha = 0.14f)
+                            ) {
+                                Text(
+                                    text = stringResource(if (tpOver) Res.string.loudness_peak_clip else Res.string.loudness_peak_ok),
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = tpColor
+                                )
+                            }
                         }
                     }
                 }
             }
 
             // Three primary hero loudness readouts: M / S / I
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                HeroLoudnessBox(
-                    label = stringResource(Res.string.loudness_momentary),
-                    value = formatDbValue(snapshot.momentaryLufs),
-                    unit = unitLabel,
-                    containerColor = colorScheme.surfaceContainerHigh,
-                    valueColor = colorScheme.onSurface,
-                    modifier = Modifier.weight(1f)
-                )
-                HeroLoudnessBox(
-                    label = stringResource(Res.string.loudness_short_term),
-                    value = formatDbValue(snapshot.shortTermLufs),
-                    unit = unitLabel,
-                    containerColor = colorScheme.surfaceContainerHigh,
-                    valueColor = colorScheme.onSurface,
-                    modifier = Modifier.weight(1f)
-                )
-                HeroLoudnessBox(
-                    label = stringResource(Res.string.loudness_integrated),
-                    value = formatDbValue(snapshot.integratedLufs),
-                    unit = unitLabel,
-                    containerColor = colorScheme.primaryContainer.copy(alpha = 0.65f),
-                    valueColor = colorScheme.onPrimaryContainer,
-                    modifier = Modifier.weight(1f)
-                )
+            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                val compactHero = maxWidth < 360.dp
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(IntrinsicSize.Max),
+                    horizontalArrangement = Arrangement.spacedBy(if (compactHero) 8.dp else 10.dp)
+                ) {
+                    HeroLoudnessBox(
+                        label = stringResource(Res.string.loudness_momentary),
+                        value = formatDbValue(snapshot.momentaryLufs),
+                        unit = unitLabel,
+                        containerColor = colorScheme.surfaceContainerHigh,
+                        valueColor = colorScheme.onSurface,
+                        compact = compactHero,
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                    )
+                    HeroLoudnessBox(
+                        label = stringResource(Res.string.loudness_short_term),
+                        value = formatDbValue(snapshot.shortTermLufs),
+                        unit = unitLabel,
+                        containerColor = colorScheme.surfaceContainerHigh,
+                        valueColor = colorScheme.onSurface,
+                        compact = compactHero,
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                    )
+                    HeroLoudnessBox(
+                        label = stringResource(Res.string.loudness_integrated),
+                        value = formatDbValue(snapshot.integratedLufs),
+                        unit = unitLabel,
+                        containerColor = colorScheme.primaryContainer.copy(alpha = 0.65f),
+                        valueColor = colorScheme.onPrimaryContainer,
+                        compact = compactHero,
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                    )
+                }
             }
 
             // Dual dynamic level bars
@@ -444,83 +469,100 @@ private fun RealtimeLoudnessHeroCard(
 
             HorizontalDivider(color = colorScheme.outlineVariant.copy(alpha = 0.35f))
 
-            // Metrics grid row 1
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                LoudnessMetricTile(
-                    label = stringResource(Res.string.loudness_rms),
-                    value = formatDbValue(snapshot.rmsDb),
-                    unit = "dBFS",
-                    modifier = Modifier.weight(1f)
+            // Responsive metrics grid (2x4 on phones, 4x2 on wide screens; uniform height across all tiles)
+            LoudnessMetricGrid(
+                items = listOf(
+                    { tileModifier ->
+                        LoudnessMetricTile(
+                            label = stringResource(Res.string.loudness_rms),
+                            value = formatDbValue(snapshot.rmsDb),
+                            unit = "dBFS",
+                            reserveSubLabelSpace = true,
+                            modifier = tileModifier
+                        )
+                    },
+                    { tileModifier ->
+                        LoudnessMetricTile(
+                            label = stringResource(Res.string.loudness_sample_peak),
+                            value = formatDbValue(snapshot.samplePeakDb),
+                            unit = "dBFS",
+                            subLabel = "Max ${formatDbValue(snapshot.maxSamplePeakDb)}",
+                            reserveSubLabelSpace = true,
+                            modifier = tileModifier
+                        )
+                    },
+                    { tileModifier ->
+                        LoudnessMetricTile(
+                            label = stringResource(Res.string.loudness_true_peak),
+                            value = formatDbValue(snapshot.maxTruePeakDbTp),
+                            unit = "dBTP",
+                            accentColor = if (tpOver) clipRed else colorScheme.onSurface,
+                            subLabel = "Cur ${formatDbValue(snapshot.truePeakDbTp)}",
+                            reserveSubLabelSpace = true,
+                            modifier = tileModifier
+                        )
+                    },
+                    { tileModifier ->
+                        LoudnessMetricTile(
+                            label = stringResource(Res.string.loudness_lra),
+                            value = formatPositiveValue(snapshot.loudnessRangeLu),
+                            unit = "LU",
+                            reserveSubLabelSpace = true,
+                            modifier = tileModifier
+                        )
+                    },
+                    { tileModifier ->
+                        LoudnessMetricTile(
+                            label = stringResource(Res.string.loudness_max_m),
+                            value = formatDbValue(snapshot.maxMomentaryLufs),
+                            unit = unitLabel,
+                            reserveSubLabelSpace = true,
+                            modifier = tileModifier
+                        )
+                    },
+                    { tileModifier ->
+                        LoudnessMetricTile(
+                            label = stringResource(Res.string.loudness_max_s),
+                            value = formatDbValue(snapshot.maxShortTermLufs),
+                            unit = unitLabel,
+                            reserveSubLabelSpace = true,
+                            modifier = tileModifier
+                        )
+                    },
+                    { tileModifier ->
+                        LoudnessMetricTile(
+                            label = stringResource(Res.string.loudness_crest),
+                            value = formatPositiveValue(snapshot.crestFactorDb),
+                            unit = "dB",
+                            reserveSubLabelSpace = true,
+                            modifier = tileModifier
+                        )
+                    },
+                    { tileModifier ->
+                        LoudnessMetricTile(
+                            label = stringResource(Res.string.loudness_plr),
+                            value = formatPositiveValue(snapshot.plrLu),
+                            unit = "LU",
+                            subLabel = "${stringResource(Res.string.loudness_elapsed)} ${AudioFileAnalyzer.formatTime(snapshot.elapsedSec)}",
+                            reserveSubLabelSpace = true,
+                            modifier = tileModifier
+                        )
+                    }
                 )
-                LoudnessMetricTile(
-                    label = stringResource(Res.string.loudness_sample_peak),
-                    value = formatDbValue(snapshot.samplePeakDb),
-                    unit = "dBFS",
-                    subLabel = "Max ${formatDbValue(snapshot.maxSamplePeakDb)}",
-                    modifier = Modifier.weight(1f)
-                )
-                LoudnessMetricTile(
-                    label = stringResource(Res.string.loudness_true_peak),
-                    value = formatDbValue(snapshot.maxTruePeakDbTp),
-                    unit = "dBTP",
-                    accentColor = if (tpOver) clipRed else colorScheme.onSurface,
-                    subLabel = "Cur ${formatDbValue(snapshot.truePeakDbTp)}",
-                    modifier = Modifier.weight(1f)
-                )
-                LoudnessMetricTile(
-                    label = stringResource(Res.string.loudness_lra),
-                    value = formatPositiveValue(snapshot.loudnessRangeLu),
-                    unit = "LU",
-                    modifier = Modifier.weight(1f)
-                )
-            }
-
-            // Metrics grid row 2
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                LoudnessMetricTile(
-                    label = stringResource(Res.string.loudness_max_m),
-                    value = formatDbValue(snapshot.maxMomentaryLufs),
-                    unit = unitLabel,
-                    modifier = Modifier.weight(1f)
-                )
-                LoudnessMetricTile(
-                    label = stringResource(Res.string.loudness_max_s),
-                    value = formatDbValue(snapshot.maxShortTermLufs),
-                    unit = unitLabel,
-                    modifier = Modifier.weight(1f)
-                )
-                LoudnessMetricTile(
-                    label = stringResource(Res.string.loudness_crest),
-                    value = formatPositiveValue(snapshot.crestFactorDb),
-                    unit = "dB",
-                    modifier = Modifier.weight(1f)
-                )
-                LoudnessMetricTile(
-                    label = stringResource(Res.string.loudness_plr),
-                    value = formatPositiveValue(snapshot.plrLu),
-                    unit = "LU",
-                    subLabel = "${stringResource(Res.string.loudness_elapsed)} ${AudioFileAnalyzer.formatTime(snapshot.elapsedSec)}",
-                    modifier = Modifier.weight(1f)
-                )
-            }
+            )
         }
     }
 }
 
 @Composable
 private fun HeroLoudnessBox(
+    modifier: Modifier = Modifier,
     label: String,
     value: String,
     unit: String,
     containerColor: Color,
     valueColor: Color,
-    modifier: Modifier = Modifier
+    compact: Boolean = false,
 ) {
     Surface(
         modifier = modifier,
@@ -530,7 +572,7 @@ private fun HeroLoudnessBox(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 12.dp),
+                .padding(horizontal = if (compact) 8.dp else 12.dp, vertical = if (compact) 10.dp else 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
@@ -538,20 +580,23 @@ private fun HeroLoudnessBox(
                 text = label,
                 style = MaterialTheme.typography.labelSmall,
                 color = valueColor.copy(alpha = 0.78f),
-                maxLines = 1,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
             Text(
                 text = value,
-                style = MaterialTheme.typography.headlineMedium,
+                style = if (compact) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold,
                 color = valueColor,
-                maxLines = 1
+                maxLines = 1,
+                softWrap = false
             )
             Text(
                 text = unit,
                 style = MaterialTheme.typography.labelSmall,
-                color = valueColor.copy(alpha = 0.7f)
+                color = valueColor.copy(alpha = 0.7f),
+                maxLines = 1
             )
         }
     }
@@ -576,10 +621,10 @@ private fun RealtimeLoudnessTrendCard(
             modifier = Modifier.padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Row(
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Text(
                     text = stringResource(Res.string.loudness_trend_title),
